@@ -1,13 +1,22 @@
+import {
+  CircleAlert,
+  Info,
+  ArrowRight,
+  MapPin,
+  MessageSquare,
+  Plus,
+  ShoppingBag,
+} from 'lucide-react';
+import { CartDeadline } from '@/components/carts/CartDeadline';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Clock, MapPin, MessageSquare, Plus, ShoppingBag } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/services/supabase';
 import { FreeDeliveryProgress } from '@/components/carts/FreeDeliveryProgress';
-import { cartError, cartTiming, useCartClock } from '@/components/carts/cartUtils';
+import { cartError, useCartClock } from '@/components/carts/cartUtils';
 import { CreateCartModal } from '@/components/carts/CreateCartModal';
 import { CartItemsModal } from '@/components/carts/CartItemsModal';
 import { CartChatModal } from '@/components/carts/CartChatModal';
@@ -97,7 +106,7 @@ export function CartsPage() {
       ) : !userId ? (
         <section className="grid overflow-hidden rounded-xl border bg-card md:grid-cols-[1.1fr_1fr]">
           <div className="flex flex-col items-start justify-center p-6 sm:p-10">
-            <ShoppingBag aria-hidden className="mb-5 size-7 text-primary" />
+            <ShoppingBag aria-hidden className="mb-5 size-7 text-foreground" />
             <h2 className="max-w-sm text-2xl font-semibold tracking-tight sm:text-3xl">
               Share the order. Save the delivery fee.
             </h2>
@@ -110,11 +119,16 @@ export function CartsPage() {
             </Button>
             {signInError && (
               <p className="mt-3 text-sm text-destructive" role="alert">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 {signInError}
               </p>
             )}
           </div>
-          <div className="flex items-center justify-center border-t bg-[#f4f1e9] p-5 dark:bg-muted/40 md:border-l md:border-t-0 sm:p-9">
+          <div className="flex items-center justify-center border-t bg-muted p-5 dark:bg-muted/40 md:border-l md:border-t-0 sm:p-9">
             <div className="w-full max-w-sm rounded-lg border bg-card p-5">
               <div className="mb-5 flex items-center justify-between text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
@@ -148,7 +162,7 @@ export function CartsPage() {
                 key={s}
                 aria-pressed={section === s}
                 onClick={() => setSection(s)}
-                className="min-h-11 border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary"
+                className="min-h-11 border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:border-border-strong aria-pressed:text-foreground"
               >
                 {s}
               </button>
@@ -156,6 +170,11 @@ export function CartsPage() {
           </div>
           {memberships.error && (
             <p role="alert" className="mb-4 text-sm text-destructive">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               Your residences could not be loaded.{' '}
               <button onClick={() => memberships.refetch()} className="min-h-11 underline">
                 Retry
@@ -166,6 +185,11 @@ export function CartsPage() {
             <ListSkeleton />
           ) : carts.error ? (
             <div role="alert" className="space-y-3 rounded-xl border p-5">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               <p>Could not load carts for your residences.</p>
               <Button variant="outline" onClick={() => carts.refetch()}>
                 Retry
@@ -174,7 +198,6 @@ export function CartsPage() {
           ) : filtered.length ? (
             <ul className="grid gap-4 lg:grid-cols-2">
               {filtered.map((cart) => {
-                const timing = cartTiming(cart.status, cart.lock_at, now);
                 const count = cart.cart_items[0]?.count || 0;
                 return (
                   <li key={cart.id} className="flex min-w-0 flex-col rounded-xl border bg-card p-5">
@@ -183,13 +206,7 @@ export function CartsPage() {
                         <ShoppingBag className="size-4" />
                         {cart.store_name || 'Grocery cart'}
                       </span>
-                      <span
-                        data-status={timing.endsWith('left') ? 'open' : timing.toLowerCase()}
-                        className="cart-deadline flex items-center gap-1 rounded-md px-2 py-1 font-mono"
-                      >
-                        <Clock className="size-3.5" />
-                        {timing}
-                      </span>
+                      <CartDeadline status={cart.status} deadline={cart.lock_at} now={now} />
                     </div>
                     <h2 className="break-words text-xl font-semibold tracking-tight">
                       {cart.title}
@@ -276,6 +293,8 @@ export function CartsPage() {
 function ListSkeleton() {
   return (
     <div role="status" className="space-y-3">
+      Loading carts…{' '}
+      <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />
       <span className="sr-only">Loading group carts</span>
       {[0, 1].map((i) => (
         <div key={i} className="space-y-3 rounded-xl border bg-card p-5">

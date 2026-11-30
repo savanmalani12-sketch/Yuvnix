@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/services/supabase';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,9 @@ export function AccessReview({ id, staffId }: { id: string; staffId: string }) {
       )}
       {queue.data?.map((row) => (
         <div className="border-t py-2" key={row.user_id}>
-          <p className="break-words font-mono text-sm">{displayHandle(row.profiles?.username)}</p>
+          <p className="break-words font-mono text-sm font-semibold text-foreground">
+            {displayHandle(row.profiles?.username)}
+          </p>
           <div className="mt-1 flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -72,6 +75,11 @@ export function AccessReview({ id, staffId }: { id: string; staffId: string }) {
       ))}
       {review.isError && (
         <p role="alert" className="text-xs text-destructive">
+          <CircleAlert
+            aria-hidden="true"
+            size={15}
+            className="mr-1 inline-block align-text-bottom"
+          />
           The decision couldn’t be saved. Try again.
         </p>
       )}

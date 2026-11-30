@@ -1,9 +1,10 @@
 // Yuvnix Progressive Web App Service Worker
-const CACHE_NAME = 'yuvnix-v1';
+const CACHE_NAME = 'yuvnix-ink-cobalt-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/manifest-dark.json',
   '/favicon.svg',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',

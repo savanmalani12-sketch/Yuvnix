@@ -1,6 +1,6 @@
+import { CircleAlert, ArrowUpRight, Moon, Sun, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowUpRight, Moon, Sun, UserRound } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -42,7 +42,7 @@ export function Header() {
               className={({ isActive }) =>
                 'flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-[13px] font-semibold transition-colors ' +
                 (isActive
-                  ? 'bg-accent text-accent-foreground'
+                  ? 'bg-accent text-primary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground')
               }
             >
@@ -90,6 +90,11 @@ export function Header() {
       </div>
       {error && (
         <div className="border-t bg-card p-2 text-center text-sm text-destructive" role="alert">
+          <CircleAlert
+            aria-hidden="true"
+            size={15}
+            className="mr-1 inline-block align-text-bottom"
+          />
           {error}
         </div>
       )}

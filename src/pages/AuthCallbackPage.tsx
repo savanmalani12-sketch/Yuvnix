@@ -19,7 +19,7 @@ export function AuthCallbackPage() {
     <PageContainer maxWidth="sm" className="py-20">
       {isLoading || user ? (
         <div role="status" className="flex items-center gap-3">
-          <Loader2 className="size-5 animate-spin text-primary" />
+          <Loader2 className="size-5 animate-spin text-foreground" />
           Signing you in…
         </div>
       ) : (

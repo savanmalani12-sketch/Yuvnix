@@ -1,3 +1,4 @@
+import { Check, ShoppingCart } from 'lucide-react';
 const rupees = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
@@ -23,8 +24,8 @@ export function FreeDeliveryProgress({ total, target }: Props) {
   const remaining = Math.max(0, Math.round((target - total) * 100) / 100);
   const value = Math.min(target, Math.max(0, total));
   const label = remaining
-    ? `${cartMoney(remaining)} left for free delivery`
-    : 'Free delivery unlocked';
+    ? `${cartMoney(remaining)} more for free delivery`
+    : 'Free Delivery Unlocked';
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
@@ -35,15 +36,15 @@ export function FreeDeliveryProgress({ total, target }: Props) {
         <span
           className={
             remaining
-              ? 'text-amber-800 dark:text-amber-300'
-              : 'text-emerald-800 dark:text-emerald-300'
+              ? 'inline-flex items-center gap-1 text-muted-foreground'
+              : 'inline-flex items-center gap-1 text-success'
           }
         >
-          {label}
+          {remaining ? <ShoppingCart size={14} /> : <Check size={14} />} {label}
         </span>
       </div>
       <div
-        className="h-1.5 overflow-hidden rounded-full bg-muted"
+        className="h-2 border border-border overflow-hidden rounded-full bg-muted"
         role="progressbar"
         aria-label="Free delivery minimum"
         aria-valuemin={0}
@@ -52,7 +53,7 @@ export function FreeDeliveryProgress({ total, target }: Props) {
         aria-valuetext={`${cartMoney(total)} pooled. ${label}.`}
       >
         <div
-          className={`h-full rounded-full ${remaining ? 'bg-amber-600' : 'bg-emerald-600'}`}
+          className={`h-full rounded-full ${remaining ? 'bg-warning' : 'bg-success'}`}
           style={{ width: `${(value / target) * 100}%` }}
         />
       </div>

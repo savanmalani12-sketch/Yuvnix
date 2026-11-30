@@ -81,7 +81,7 @@ export const UsernameModal: React.FC = () => {
     <Dialog open={isOpen}>
       <DialogContent className="sm:max-w-md [&>button]:hidden">
         <DialogHeader className="space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-1">
+          <div className="w-12 h-12 rounded-2xl bg-muted text-foreground flex items-center justify-center mb-1">
             <AtSign className="w-6 h-6" />
           </div>
           <DialogTitle className="text-xl font-bold">Choose your handle</DialogTitle>

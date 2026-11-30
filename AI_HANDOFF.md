@@ -20,7 +20,7 @@
 |---|---|---|
 | **Frontend Framework** | **React 18.3.1 + Vite 6.1.0** | Modern component architecture, fast HMR, manual chunk splitting in `vite.config.ts`. |
 | **Language** | **TypeScript 5.7.3** | Strict type-safety enabled (`strict: true`). Zero `any` policy. |
-| **Styling & Design System** | **Tailwind CSS 3.4 + Radix UI** | Indigo/Violet palette (`#4f46e5` / `#7c3aed`), shadcn/ui design tokens, accessible Radix headless primitives. |
+| **Styling & Design System** | **Tailwind CSS 3.4 + Radix UI** | Ink & Cobalt palette, shadcn/ui design tokens, accessible Radix headless primitives. |
 | **Client Routing** | **React Router v6.28.2** | Nested layouts via `<Outlet />`, responsive navigation switching between mobile BottomNav and desktop Header. |
 | **Backend & Database** | **Supabase (PostgreSQL 15)** | Row Level Security (RLS), typed client queries, real-time channels. Client initialized strictly with public anon key. |
 | **Authentication** | **Supabase Auth (Google OAuth 2.0 PKCE)** | Primary student auth provider with automatic profile provisioning on first login. |

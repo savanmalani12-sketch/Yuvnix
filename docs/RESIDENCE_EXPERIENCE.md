@@ -27,7 +27,7 @@ flowchart TD
 
 ## Screen wireframes and interactions
 
-Read each row from the top of the screen down. Desktop uses a horizontal header. Mobile keeps Home, Residences, Carts, Rides and Profile in the bottom navigation. The active destination has an icon, a text label and an indigo tint.
+Read each row from the top of the screen down. Desktop uses a horizontal header. Mobile keeps Home, Residences, Carts, Rides and Profile in the bottom navigation. The active destination has an icon, a text label and an cobalt tint.
 
 | Screen | Content order | Interaction and recovery |
 | --- | --- | --- |

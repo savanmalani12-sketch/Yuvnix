@@ -1,6 +1,8 @@
+import { CircleAlert, ArrowRight, ArrowUp, Car, MessageSquare, ShoppingCart } from 'lucide-react';
+import { CartDeadline } from '@/components/carts/CartDeadline';
+import { RideStatus } from '@/components/rides/RideStatus';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUp, Car, Clock3, MessageSquare, ShoppingBag } from 'lucide-react';
 import { SeatDots } from '@/components/rides/RouteStrip';
 import { FreeDeliveryProgress } from '@/components/carts/FreeDeliveryProgress';
 import { discussionFlairs } from './SuggestionsComposer';
@@ -10,25 +12,27 @@ import type { ResidenceFeedEntry } from '@/types/residenceFeed';
 
 const flairs = {
   ...discussionFlairs,
-  cart: { label: 'Grocery cart', icon: ShoppingBag },
-  ride: { label: 'Cab share', icon: Car },
+  cart: { label: 'Grocery cart', icon: ShoppingCart },
+  ride: { label: 'Cab ride', icon: Car },
 };
 
 const flairTints = {
-  cart: 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200',
-  ride: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  suggestion: 'bg-orange-50 text-orange-800 dark:bg-orange-950 dark:text-orange-200',
-  ask: 'bg-accent text-accent-foreground',
-  notice: 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
+  cart: 'bg-flair-cart-bg text-flair-cart-fg',
+  ride: 'bg-flair-ride-bg text-flair-ride-fg',
+  suggestion: 'bg-flair-suggestion-bg text-flair-suggestion-fg',
+  ask: 'bg-flair-ask-bg text-flair-ask-fg',
+  notice: 'bg-flair-suggestion-bg text-flair-suggestion-fg',
 };
 
 export function ResidenceFeedCard({
   entry,
   userId,
+  now,
   onReplies,
 }: {
   entry: ResidenceFeedEntry;
   userId: string;
+  now: number;
   onReplies: () => void;
 }) {
   const client = useQueryClient();
@@ -46,7 +50,6 @@ export function ResidenceFeedCard({
   const voted = vote.isPending ? vote.variables : entry.voted;
   const count = entry.votes + Number(voted) - Number(entry.voted);
   const Flair = flairs[entry.kind].icon;
-  const minutes = entry.deadline ? Math.ceil((Date.parse(entry.deadline) - Date.now()) / 60000) : 0;
   return (
     <article className="min-w-0 bg-card px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
@@ -54,7 +57,9 @@ export function ResidenceFeedCard({
           <Flair className="size-3.5" />
           {flairs[entry.kind].label}
         </span>
-        <span className="font-mono">{displayHandle(entry.username)}</span>
+        <span className="font-mono font-semibold text-foreground">
+          {displayHandle(entry.username)}
+        </span>
         <time dateTime={entry.created_at} title={new Date(entry.created_at).toLocaleString()}>
           {relativeTime(entry.created_at)}
         </time>
@@ -71,16 +76,9 @@ export function ResidenceFeedCard({
             total={entry.total_estimated_amount ?? 0}
             target={entry.target_amount}
           />
-          <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Clock3 className="size-3.5" />
-            <span className="font-mono">
-              {entry.status === 'open' && minutes > 0
-                ? minutes + 'm left'
-                : entry.status === 'open'
-                  ? 'Locked'
-                  : entry.status}
-            </span>
-          </p>
+          {entry.deadline && (
+            <CartDeadline status={entry.status ?? 'open'} deadline={entry.deadline} now={now} />
+          )}
         </div>
       )}
       {entry.ride_id && (
@@ -91,12 +89,12 @@ export function ResidenceFeedCard({
           </span>
           <ArrowRight className="size-3.5" />
           <span>{entry.title}</span>
-          {entry.status === 'open' &&
+          {(entry.status === 'open' || entry.status === 'full') &&
           entry.available_seats !== null &&
           entry.total_seats !== null ? (
             <SeatDots available={entry.available_seats} total={entry.total_seats} />
           ) : (
-            <span className="text-xs capitalize">{entry.status}</span>
+            <RideStatus status={entry.status ?? 'open'} />
           )}
         </div>
       )}
@@ -107,9 +105,10 @@ export function ResidenceFeedCard({
           aria-label={'Upvote ' + entry.title}
           disabled={vote.isPending}
           onClick={() => vote.mutate(!entry.voted)}
-          className="inline-flex min-h-11 items-center gap-1 rounded-full border px-3 font-mono text-sm hover:bg-muted aria-pressed:border-orange-300 aria-pressed:bg-orange-50 aria-pressed:text-orange-800 dark:aria-pressed:bg-orange-950 dark:aria-pressed:text-orange-200"
+          className="inline-flex min-h-11 items-center gap-1 rounded-full border px-3 font-mono text-sm border-border-strong bg-transparent text-foreground aria-pressed:bg-upvote aria-pressed:border-upvote aria-pressed:text-background"
         >
           <ArrowUp className="size-4" />
+          {voted && <span className="font-sans text-xs">Upvoted</span>}
           {count}
         </button>
         <button
@@ -133,6 +132,11 @@ export function ResidenceFeedCard({
       </div>
       {vote.isError && (
         <p role="alert" className="mt-1 text-sm text-destructive">
+          <CircleAlert
+            aria-hidden="true"
+            size={15}
+            className="mr-1 inline-block align-text-bottom"
+          />
           Your vote couldn’t be saved. Try again.
         </p>
       )}

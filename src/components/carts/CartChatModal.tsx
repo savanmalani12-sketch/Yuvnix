@@ -1,7 +1,7 @@
+import { CircleAlert, Info, Send } from 'lucide-react';
 import { useChatHistory } from '@/hooks/useChatHistory';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Send } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -126,13 +126,18 @@ function CartChat({ id, title }: { id: string; title: string }) {
   }
 
   return (
-    <DialogContent className="flex h-[min(560px,85dvh)] max-w-lg flex-col gap-0 bg-card p-0">
+    <DialogContent className="dialog-sections flex h-[min(560px,85dvh)] overflow-hidden max-w-lg flex-col gap-0 bg-card p-0">
       <DialogHeader className="border-b p-5 pr-14 text-left">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>Pickup chat · Cart participants only</DialogDescription>
       </DialogHeader>
       {membership.error ? (
         <div role="alert" className="space-y-3 p-5 text-sm">
+          <CircleAlert
+            aria-hidden="true"
+            size={15}
+            className="mr-1 inline-block align-text-bottom"
+          />
           <p>Could not check cart membership.</p>
           <Button variant="outline" onClick={() => membership.refetch()}>
             Retry
@@ -140,6 +145,7 @@ function CartChat({ id, title }: { id: string; title: string }) {
         </div>
       ) : membership.isPending ? (
         <p className="p-5 text-sm" role="status">
+          <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />
           Checking membership…
         </p>
       ) : !membership.data ? (
@@ -153,6 +159,11 @@ function CartChat({ id, title }: { id: string; title: string }) {
           </Button>
           {join.error && (
             <p role="alert" className="text-destructive">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               {cartError(join.error, 'This cart may have locked.')}
             </p>
           )}
@@ -163,11 +174,18 @@ function CartChat({ id, title }: { id: string; title: string }) {
             ref={thread.list}
             role="log"
             aria-label="Cart messages"
-            className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+            className="dialog-scroll min-h-0 flex-1 overscroll-contain space-y-4 overflow-y-auto p-5"
             onScroll={thread.onScroll}
           >
             {thread.isFetchNextPageError && (
-              <p role="alert">Earlier messages couldn’t load. Try again.</p>
+              <p role="alert">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />{' '}
+                Earlier messages couldn’t load. Try again.
+              </p>
             )}
             {thread.hasNextPage && (
               <Button variant="ghost" disabled={thread.isFetching} onClick={thread.loadEarlier}>
@@ -176,6 +194,11 @@ function CartChat({ id, title }: { id: string; title: string }) {
             )}
             {thread.error && !thread.messages?.length ? (
               <div role="alert" className="space-y-2 text-sm">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 <p>Messages could not be loaded.</p>
                 <Button variant="outline" onClick={() => thread.refetch()}>
                   Retry
@@ -183,6 +206,11 @@ function CartChat({ id, title }: { id: string; title: string }) {
               </div>
             ) : thread.isPending ? (
               <p role="status" className="text-sm text-muted-foreground">
+                <Info
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 Loading messages…
               </p>
             ) : !thread.messages?.length ? (
@@ -197,7 +225,7 @@ function CartChat({ id, title }: { id: string; title: string }) {
                   className={`flex flex-col gap-1 ${msg.sender_id === userId ? 'items-end' : 'items-start'}`}
                 >
                   <div className="flex gap-2 text-xs text-muted-foreground">
-                    <span className="font-mono">
+                    <span className="font-mono font-semibold text-foreground">
                       @{msg.sender?.username?.replace(/^@/, '') || 'resident'}
                     </span>
                     <time dateTime={msg.created_at}>
@@ -208,7 +236,7 @@ function CartChat({ id, title }: { id: string; title: string }) {
                     </time>
                   </div>
                   <p
-                    className={`max-w-[88%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm ${msg.sender_id === userId ? 'bg-primary/10' : 'bg-muted'}`}
+                    className={`max-w-[88%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm ${msg.sender_id === userId ? 'bg-muted' : 'bg-muted'}`}
                   >
                     {msg.message_text}
                   </p>
@@ -216,9 +244,14 @@ function CartChat({ id, title }: { id: string; title: string }) {
               ))
             )}
           </div>
-          <form onSubmit={submit} className="space-y-2 border-t p-3">
+          <form onSubmit={submit} className="shrink-0 space-y-2 border-t bg-card p-3">
             {send.error && (
               <p role="alert" className="text-sm text-destructive">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 {cartError(send.error, 'Your message could not be sent.')}
               </p>
             )}

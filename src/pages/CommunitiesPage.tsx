@@ -1,6 +1,15 @@
+import {
+  CircleAlert,
+  ArrowRight,
+  Building2,
+  Check,
+  MapPin,
+  Plus,
+  Search,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Building2, Check, MapPin, Plus, Search, Users } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -97,6 +106,11 @@ export function CommunitiesPage() {
         )}
         {directory.isError && (
           <div role="alert" className="space-y-3 p-6">
+            <CircleAlert
+              aria-hidden="true"
+              size={15}
+              className="mr-1 inline-block align-text-bottom"
+            />
             <p>We couldn’t load the residence directory.</p>
             <Button variant="outline" onClick={() => directory.refetch()}>
               Try again
@@ -143,7 +157,7 @@ export function CommunitiesPage() {
                       {row.name}
                     </h2>
                     {memberships.data?.includes(row.id) && (
-                      <span className="inline-flex items-center gap-1 text-xs text-primary">
+                      <span className="inline-flex items-center gap-1 text-xs text-foreground">
                         <Check className="size-3.5" />
                         Joined
                       </span>
@@ -167,7 +181,7 @@ export function CommunitiesPage() {
                     <Users className="size-3.5" />
                     {row.active_member_count} residents
                   </span>
-                  <ArrowRight className="size-4 text-primary" />
+                  <ArrowRight className="size-4 text-foreground" />
                 </div>
               </Link>
             </li>

@@ -1,8 +1,8 @@
+import { CircleAlert, Bell, Building2, CarFront, CheckCheck, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Building2, CarFront, CheckCheck, ShoppingBag } from 'lucide-react';
 import { supabase } from '@/services/supabase';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -71,7 +71,7 @@ export function NotificationBell() {
         >
           <Bell size={18} />
           {unread > 0 && (
-            <span className="absolute right-0 top-0 rounded-full bg-primary px-1 font-mono text-[10px] text-primary-foreground">
+            <span className="absolute right-0 top-0 rounded-full bg-foreground px-1 font-mono text-[10px] text-background">
               {unread > 9 ? '9+' : unread}
             </span>
           )}
@@ -102,6 +102,11 @@ export function NotificationBell() {
           </div>
           {read.isError && (
             <p role="alert" className="px-4 py-2 text-xs text-destructive">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               Couldn’t mark the notification as read.
             </p>
           )}
@@ -147,7 +152,7 @@ export function NotificationBell() {
                         navigate(item.link_url);
                     }}
                   >
-                    <Icon size={16} className="mt-0.5 text-primary" />
+                    <Icon size={16} className="mt-0.5 text-foreground" />
                     <div>
                       <div className="text-sm font-semibold">{clean(item.title)}</div>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">

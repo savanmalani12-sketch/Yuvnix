@@ -1,7 +1,7 @@
+import { CircleAlert, Info, Send } from 'lucide-react';
 import { useChatHistory } from '@/hooks/useChatHistory';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Send } from 'lucide-react';
 import { supabase } from '@/services/supabase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,22 +67,32 @@ export function RideChat({ rideId, userId }: { rideId: string; userId: string })
     },
   });
   return (
-    <section aria-label="Ride chat" className="flex min-h-0 flex-1 flex-col">
+    <section aria-label="Ride chat" className="dialog-form flex min-h-0 flex-1 flex-col">
       <div
         ref={messages.list}
         onScroll={messages.onScroll}
         role="log"
         aria-label="Messages"
-        className="min-h-24 flex-1 overflow-y-auto border-y py-3"
+        className="dialog-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain border-y py-3"
       >
         {messages.hasNextPage && (
           <Button variant="ghost" disabled={messages.isFetching} onClick={messages.loadEarlier}>
             {messages.isFetchingNextPage ? 'Loading…' : 'Load earlier messages'}
           </Button>
         )}
-        {messages.isLoading && <p role="status">Loading messages…</p>}
+        {messages.isLoading && (
+          <p role="status">
+            <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />{' '}
+            Loading messages…
+          </p>
+        )}
         {messages.isError && (
           <p role="alert">
+            <CircleAlert
+              aria-hidden="true"
+              size={15}
+              className="mr-1 inline-block align-text-bottom"
+            />
             Messages could not load.{' '}
             <button className="text-primary underline" onClick={() => messages.refetch()}>
               Retry
@@ -97,7 +107,7 @@ export function RideChat({ rideId, userId }: { rideId: string; userId: string })
         {messages.messages?.map((msg) => (
           <div data-message key={msg.id} className="mb-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="font-mono text-xs font-semibold">
+              <span className="font-mono text-xs  font-semibold text-foreground">
                 {handle(msg.sender?.username)}
               </span>
               <time className="text-[11px] text-muted-foreground" dateTime={msg.created_at}>
@@ -113,11 +123,16 @@ export function RideChat({ rideId, userId }: { rideId: string; userId: string })
       </div>
       {send.error && (
         <p role="alert" className="mt-2 text-sm text-destructive">
+          <CircleAlert
+            aria-hidden="true"
+            size={15}
+            className="mr-1 inline-block align-text-bottom"
+          />
           {readableError(send.error)}
         </p>
       )}
       <form
-        className="flex gap-2 pt-3"
+        className="flex shrink-0 gap-2 pt-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (draft.trim() && !send.isPending) send.mutate(draft.trim());

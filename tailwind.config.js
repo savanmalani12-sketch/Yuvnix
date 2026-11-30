@@ -27,16 +27,6 @@ export default {
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
-          400: '#818cf8',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#4338ca',
-          800: '#3730a3',
-          900: '#312e81',
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
@@ -62,13 +52,19 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        brand: {
-          indigo: '#4f46e5',
-          violet: '#7c3aed',
-          teal: '#0d9488',
-          amber: '#f59e0b',
-          surface: '#fafafa',
-          elevated: '#ffffff',
+        'border-strong': 'hsl(var(--border-strong))',
+        'success': 'hsl(var(--success))',
+        'warning': 'hsl(var(--warning))',
+        'upvote': 'hsl(var(--upvote))',
+        flair: {
+          'cart-bg': 'hsl(var(--flair-cart-bg))',
+          'cart-fg': 'hsl(var(--flair-cart-fg))',
+          'ride-bg': 'hsl(var(--flair-ride-bg))',
+          'ride-fg': 'hsl(var(--flair-ride-fg))',
+          'suggestion-bg': 'hsl(var(--flair-suggestion-bg))',
+          'suggestion-fg': 'hsl(var(--flair-suggestion-fg))',
+          'ask-bg': 'hsl(var(--flair-ask-bg))',
+          'ask-fg': 'hsl(var(--flair-ask-fg))',
         },
       },
       borderRadius: {
@@ -88,12 +84,6 @@ export default {
           'Roboto',
           'sans-serif',
         ],
-      },
-      boxShadow: {
-        subtle: '0 1px 2px 0 rgba(0, 0, 0, 0.04)',
-        card: '0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04)',
-        elevated: '0 12px 30px -10px rgba(79, 70, 229, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.04)',
-        'glow-primary': '0 0 24px -4px rgba(99, 102, 241, 0.25)',
       },
       keyframes: {
         'accordion-down': {

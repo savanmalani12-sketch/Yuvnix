@@ -16,4 +16,4 @@ Staff verify new residences. Gate and foyer information belongs inside the membe
 
 ## Design brief
 
-Use the illustrated hostel courtyard chosen by the user for the home page. Use solid indigo actions, restrained status colours, high-contrast typography and thin dividers throughout the app. Include keyboard and mobile interactions, explicit loading, empty and failure states, and light and dark appearances.
+Use the illustrated hostel courtyard chosen by the user for the home page. Use solid cobalt actions, restrained status colours, high-contrast typography and thin dividers throughout the app. Include keyboard and mobile interactions, explicit loading, empty and failure states, and light and dark appearances.

@@ -1,6 +1,7 @@
+import { CircleAlert, Info, MessageSquare } from 'lucide-react';
+import { RideStatus } from './RideStatus';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageSquare } from 'lucide-react';
 import { supabase } from '@/services/supabase';
 import { Button } from '@/components/ui/button';
 import {
@@ -98,7 +99,7 @@ export function RideDetailsDialog({
       <DialogContent
         className={
           'flex w-[calc(100%-2rem)] max-h-[85dvh] flex-col rounded-xl ' +
-          (chatVisible ? 'h-[min(560px,85dvh)]' : 'overflow-y-auto')
+          (chatVisible ? 'dialog-sections h-[min(560px,85dvh)] overflow-hidden' : 'overflow-y-auto')
         }
       >
         <DialogHeader className="pr-6">
@@ -131,12 +132,16 @@ export function RideDetailsDialog({
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Host <span className="font-mono">{handle(ride.host?.username)}</span>
+              Host{' '}
+              <span className="font-mono font-semibold text-foreground">
+                {handle(ride.host?.username)}
+              </span>
             </p>
             {ride.luggage_details && <p className="break-words text-sm">{ride.luggage_details}</p>}
             {ride.notes && <p className="break-words text-sm">{ride.notes}</p>}
             {!active && (
               <p role="status" className="rounded-lg border bg-muted/50 p-3 text-sm">
+                <RideStatus status={ride.status === 'cancelled' ? 'cancelled' : 'expired'} />{' '}
                 {ride.status === 'cancelled'
                   ? 'The host cancelled this ride.'
                   : 'Reservations for this ride are closed.'}
@@ -144,13 +149,8 @@ export function RideDetailsDialog({
             )}
             {!host && mine && (
               <p className="text-sm">
-                Your reservation ·{' '}
-                <strong>
-                  {mine.status === 'accepted'
-                    ? 'Confirmed'
-                    : mine.status.charAt(0).toUpperCase() + mine.status.slice(1)}
-                </strong>{' '}
-                · {mine.seats_reserved} {mine.seats_reserved === 1 ? 'seat' : 'seats'}
+                Your reservation · <RideStatus status={mine.status} /> · {mine.seats_reserved}{' '}
+                {mine.seats_reserved === 1 ? 'seat' : 'seats'}
               </p>
             )}
             {!host &&
@@ -202,10 +202,12 @@ export function RideDetailsDialog({
                     className="flex flex-wrap items-center justify-between gap-2 border-b py-2"
                   >
                     <div>
-                      <p className="font-mono text-sm">{handle(row.profile?.username)}</p>
+                      <p className="font-mono text-sm font-semibold text-foreground">
+                        {handle(row.profile?.username)}
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         {row.seats_reserved} {row.seats_reserved === 1 ? 'seat' : 'seats'} ·{' '}
-                        {row.status === 'accepted' ? 'confirmed' : row.status}
+                        <RideStatus status={row.status} />
                         {active &&
                           row.status === 'pending' &&
                           row.seats_reserved > ride.available_seats &&
@@ -288,11 +290,21 @@ export function RideDetailsDialog({
             )}
             {feedback && (
               <p role="status" className="text-sm">
+                <Info
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 {feedback}
               </p>
             )}
             {apply.error && (
               <p role="alert" className="text-sm text-destructive">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 {readableError(apply.error)}
               </p>
             )}

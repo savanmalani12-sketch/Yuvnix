@@ -4,14 +4,14 @@ import {
   ArrowUp,
   ArrowUpRight,
   Building2,
-  CarFront,
+  Car,
   Clock3,
   Lightbulb,
   MapPin,
   MessageSquare,
   ShieldCheck,
-  ShoppingBag,
-  UsersRound,
+  ShoppingCart,
+  User,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FreeDeliveryProgress } from '@/components/carts/FreeDeliveryProgress';
@@ -37,7 +37,7 @@ export function HomePage() {
             >
               Your people.
               <br />
-              <span className="text-primary">Your community.</span>
+              <span className="text-foreground">Your community.</span>
             </h1>
             <p className="mt-5 max-w-[31rem] text-[16px] leading-[1.7] text-muted-foreground lg:text-[18px]">
               Share a grocery cart, split a cab, or ask a neighbour. It all starts with the people
@@ -51,19 +51,19 @@ export function HomePage() {
               </Button>
               <Button asChild variant="outline" className="gap-2">
                 <Link to="/carts">
-                  <ShoppingBag size={16} /> Browse open orders
+                  <ShoppingCart size={16} /> Browse open orders
                 </Link>
               </Button>
             </div>
           </div>
-          <figure className="relative isolate overflow-hidden rounded-2xl border border-indigo-900/15 bg-[#efedff]">
+          <figure className="relative isolate overflow-hidden rounded-2xl border border-border bg-muted">
             <img
               src="/artwork/residence-courtyard.webp"
               alt="Students meeting outside an illustrated hostel courtyard, with a cab waiting by the gate."
               width="1440"
               height="960"
               fetchPriority="high"
-              className="block aspect-[1.65] w-full object-cover object-center"
+              className="block aspect-[1.65] w-full object-cover object-center grayscale sepia-[.18]"
             />
           </figure>
         </div>
@@ -71,22 +71,22 @@ export function HomePage() {
           <div className="shell-width grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:py-4">
             {[
               {
-                icon: ShoppingBag,
+                icon: ShoppingCart,
                 title: 'Pool grocery orders',
                 detail: 'Zepto, Blinkit & Instamart',
-                tone: 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950',
+                tone: 'bg-flair-cart-bg text-flair-cart-fg',
               },
               {
-                icon: CarFront,
+                icon: Car,
                 title: 'Split a cab fare',
                 detail: 'From your residence gate',
-                tone: 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950',
+                tone: 'bg-flair-ride-bg text-flair-ride-fg',
               },
               {
                 icon: ShieldCheck,
                 title: 'Find your neighbours',
                 detail: 'Staff-verified residences',
-                tone: 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950',
+                tone: 'bg-flair-suggestion-bg text-flair-suggestion-fg',
               },
             ].map(({ icon: Icon, title, detail, tone }) => (
               <div
@@ -123,13 +123,13 @@ export function HomePage() {
           <div className="grid gap-4 lg:grid-cols-3">
             <article className="preview-card">
               <div className="preview-meta">
-                <span className="flair bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
-                  <ShoppingBag />
+                <span className="flair bg-flair-cart-bg text-flair-cart-fg">
+                  <ShoppingCart />
                   Group cart
                 </span>
                 <span className="flex items-center gap-1 font-mono">
                   <Clock3 size={13} />
-                  14m left
+                  Locks in 14m
                 </span>
               </div>
               <h3>Late-night Blinkit run</h3>
@@ -143,12 +143,12 @@ export function HomePage() {
             </article>
             <article className="preview-card">
               <div className="preview-meta">
-                <span className="flair bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                  <CarFront />
+                <span className="flair bg-flair-ride-bg text-flair-ride-fg">
+                  <Car />
                   Shared ride
                 </span>
-                <span className="flex items-center gap-1">
-                  <UsersRound size={14} />2 seats open
+                <span className="flex items-center gap-1 rounded-full border border-border-strong px-2 py-1 text-foreground">
+                  <User size={14} />2 seats open
                 </span>
               </div>
               <h3>Morning airport cab</h3>
@@ -166,16 +166,16 @@ export function HomePage() {
             </article>
             <article className="preview-card">
               <div className="preview-meta">
-                <span className="flair bg-orange-50 text-orange-800 dark:bg-orange-950 dark:text-orange-200">
+                <span className="flair bg-flair-suggestion-bg text-flair-suggestion-fg">
                   <Lightbulb />
                   Suggestion
                 </span>
-                <span className="font-mono">@aadi</span>
+                <span className="font-mono font-semibold text-foreground">@aadi</span>
               </div>
               <h3>A regular 11 pm snack run?</h3>
               <p>Pick a time to order together on weekdays.</p>
               <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-1 font-mono text-orange-800 dark:bg-orange-950 dark:text-orange-200">
+                <span className="inline-flex items-center gap-1 rounded-full border border-upvote bg-upvote px-2 py-1 font-mono text-background">
                   <ArrowUp size={14} />
                   18
                 </span>
@@ -209,7 +209,7 @@ export function HomePage() {
         </section>
         <section className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5 sm:px-7">
           <div className="flex items-center gap-3">
-            <Building2 className="text-primary" size={21} />
+            <Building2 className="text-foreground" size={21} />
             <h2 className="text-base font-bold">Can’t find your building?</h2>
           </div>
           <Button asChild variant="outline">

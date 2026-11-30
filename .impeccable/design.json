@@ -42,14 +42,14 @@
       "refersTo": "button-primary",
       "description": "The next available action.",
       "html": "<button type=\"button\">Find your residence</button>",
-      "css": "button { background: hsl(var(--primary,243.4 75.4% 58.6%)); color: hsl(var(--primary-foreground,0 0% 100%)); border: 0; border-radius: 12px; min-height: 44px; padding: 0 20px; font: 600 14px \"Plus Jakarta Sans\",sans-serif; } button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }"
+      "css": "button { background: hsl(var(--primary,229 64% 46%)); color: hsl(var(--primary-foreground,230 43% 97%)); border: 0; border-radius: 12px; min-height: 44px; padding: 0 20px; font: 600 14px \"Plus Jakarta Sans\",sans-serif; } button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }"
     }
   ],
   "narrative": {
     "northStar": "Your people. Your community.",
     "overview": "The illustrated courtyard welcomes students into a practical residence board. Hairline borders, handles and clear status text carry the operational screens.",
     "keyCharacteristics": [
-      "Indigo actions",
+      "cobalt actions",
       "Lucide stroke icons",
       "Labelled progress",
       "Member-only gate information"

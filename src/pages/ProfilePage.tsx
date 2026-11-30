@@ -1,5 +1,5 @@
+import { CircleAlert, Info, AtSign, ArrowRight, LogOut, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
-import { AtSign, ArrowRight, LogOut, ShieldCheck } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { PWAInstallPrompt } from '@/components/common/PWAInstallPrompt';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,10 @@ export function ProfilePage() {
             {user ? <AtSign size={25} /> : <ShieldCheck size={25} />}
           </span>
           {isLoading ? (
-            <p role="status">Loading your account…</p>
+            <p role="status">
+              <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />{' '}
+              Loading your account…
+            </p>
           ) : (
             <>
               <h2 className={'text-2xl font-bold tracking-tight ' + (user ? 'font-mono' : '')}>
@@ -58,6 +61,11 @@ export function ProfilePage() {
               )}
               {error && (
                 <p role="alert" className="mt-4 text-sm text-destructive">
+                  <CircleAlert
+                    aria-hidden="true"
+                    size={15}
+                    className="mr-1 inline-block align-text-bottom"
+                  />
                   {error}
                 </p>
               )}

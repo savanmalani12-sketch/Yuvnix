@@ -1,8 +1,8 @@
+import { CircleAlert, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -59,7 +59,7 @@ function Choices({
           key={option.value}
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className="min-h-11 rounded-lg border px-3 text-sm font-medium tabular-nums hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary"
+          className="min-h-11 rounded-lg border px-3 text-sm font-medium tabular-nums hover:bg-muted aria-pressed:border-border-strong aria-pressed:bg-muted aria-pressed:text-foreground"
         >
           {option.text}
         </button>
@@ -199,12 +199,10 @@ function CartDraft({
         if (!open && !saving) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[85dvh] max-w-xl flex-col overflow-hidden bg-card p-0">
+      <DialogContent className="dialog-sections flex max-h-[85dvh] max-w-xl flex-col gap-0 overflow-hidden bg-card p-0">
         <DialogHeader className="border-b p-5 pr-14 text-left">
           <DialogTitle>Start a cart</DialogTitle>
-          <DialogDescription>
-            Choose a store, add your items and invite your building to pool an order.
-          </DialogDescription>
+          <DialogDescription>Add your groceries to a shared order.</DialogDescription>
         </DialogHeader>
         {userCommunities.length === 0 ? (
           <div className="space-y-4 p-5 pt-0">
@@ -216,174 +214,181 @@ function CartDraft({
             </Button>
           </div>
         ) : (
-          <form onSubmit={submit} className="flex min-h-0 flex-col">
-            <fieldset disabled={saving} className="min-h-0 space-y-5 overflow-auto px-5 pb-5">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field title="Residence">
-                  <select
-                    required
-                    value={communityId || userCommunities[0].id}
-                    onChange={(event) => setCommunityId(event.target.value)}
-                    className="h-11 w-full rounded-lg border bg-card px-3 text-sm"
-                  >
-                    {userCommunities.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
+          <form onSubmit={submit} className="dialog-form flex min-h-0 flex-col">
+            <div className="dialog-scroll min-h-0 overflow-y-auto overscroll-contain">
+              <fieldset disabled={saving} className="min-w-0 space-y-5 p-4 sm:p-5">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field title="Residence">
+                    <select
+                      required
+                      value={communityId || userCommunities[0].id}
+                      onChange={(event) => setCommunityId(event.target.value)}
+                      className="h-11 w-full rounded-lg border bg-card px-3 text-sm"
+                    >
+                      {userCommunities.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field title="Store">
+                    <Input
+                      list="cart-store-options"
+                      required
+                      maxLength={80}
+                      value={store}
+                      onChange={(event) => update('store', event.target.value)}
+                    />
+                  </Field>
+                  <datalist id="cart-store-options">
+                    {['Zepto', 'Blinkit', 'Swiggy Instamart', 'Local store'].map((name) => (
+                      <option key={name} value={name} />
                     ))}
-                  </select>
-                </Field>
-                <Field title="Store">
+                  </datalist>
+                </div>
+                <Field title="Order title">
                   <Input
-                    list="cart-store-options"
                     required
-                    maxLength={80}
-                    value={store}
-                    onChange={(event) => update('store', event.target.value)}
+                    minLength={3}
+                    maxLength={120}
+                    placeholder="Late-night snack run"
+                    value={title}
+                    onChange={(event) => update('title', event.target.value)}
                   />
                 </Field>
-                <datalist id="cart-store-options">
-                  {['Zepto', 'Blinkit', 'Swiggy Instamart', 'Local store'].map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-              </div>
-              <Field title="Order title">
-                <Input
-                  required
-                  minLength={3}
-                  maxLength={120}
-                  placeholder="Late-night snack run"
-                  value={title}
-                  onChange={(event) => update('title', event.target.value)}
-                />
-              </Field>
-              <div className="space-y-2">
-                <Field title="Free delivery minimum (₹)">
-                  <Input
-                    className="max-w-36 font-mono"
-                    type="number"
-                    min="0.01"
-                    max="9999999"
-                    step=".01"
-                    required
+                <div className="space-y-2">
+                  <Field title="Free delivery minimum (₹)">
+                    <Input
+                      className="max-w-36 font-mono"
+                      type="number"
+                      min="0.01"
+                      max="9999999"
+                      step=".01"
+                      required
+                      value={target}
+                      onChange={(event) => update('target', event.target.value)}
+                    />
+                  </Field>
+                  <Choices
+                    options={[149, 199, 249, 500].map((n) => ({ value: String(n), text: '₹' + n }))}
                     value={target}
-                    onChange={(event) => update('target', event.target.value)}
+                    onChange={(value) => update('target', value)}
+                    label="Store minimum presets"
+                  />
+                </div>
+                <fieldset className="space-y-4 border-y py-4">
+                  <legend className="pr-3 font-semibold">Your items</legend>
+                  {items.map((item, index) => (
+                    <div key={item.key} className="space-y-2">
+                      <div className="flex items-end gap-2">
+                        <div className="min-w-0 flex-1">
+                          <Field title={`Item ${index + 1}`}>
+                            <Input
+                              required
+                              maxLength={120}
+                              placeholder="Milk, 500 ml"
+                              value={item.name}
+                              onChange={(e) => changeItem(item.key, 'name', e.target.value)}
+                            />
+                          </Field>
+                        </div>
+                        <div className="w-14">
+                          <Field title="Qty">
+                            <Input
+                              className="px-2"
+                              type="number"
+                              min="1"
+                              max="99"
+                              required
+                              value={item.quantity}
+                              onChange={(e) => changeItem(item.key, 'quantity', e.target.value)}
+                            />
+                          </Field>
+                        </div>
+                        <div className="w-20">
+                          <Field title="₹ each">
+                            <Input
+                              className="px-2"
+                              type="number"
+                              min="0"
+                              max="999999"
+                              step=".01"
+                              required
+                              value={item.price}
+                              onChange={(e) => changeItem(item.key, 'price', e.target.value)}
+                            />
+                          </Field>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Input
+                          aria-label={`Notes for item ${index + 1}`}
+                          placeholder="Brand or substitution (optional)"
+                          maxLength={400}
+                          value={item.notes}
+                          onChange={(e) => changeItem(item.key, 'notes', e.target.value)}
+                        />
+                        {items.length > 1 && (
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Remove item ${index + 1}`}
+                            onClick={() =>
+                              update(
+                                'items',
+                                items.filter((row) => row.key !== item.key)
+                              )
+                            }
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={items.length >= 50}
+                    onClick={() => update('items', [...items, newItem()])}
+                  >
+                    <Plus className="mr-2 size-4" />
+                    Add another item
+                  </Button>
+                  <FreeDeliveryProgress total={total} target={Number(target)} />
+                </fieldset>
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium">Lock cart after</legend>
+                  <Choices
+                    options={[15, 30, 45, 60, 120].map((n) => ({
+                      value: String(n),
+                      text: n >= 60 ? n / 60 + 'h' : n + 'm',
+                    }))}
+                    value={minutes}
+                    onChange={(value) => update('minutes', value)}
+                    label="Time until cart locks"
+                  />
+                </fieldset>
+                <Field title="Pickup note (optional)">
+                  <Input
+                    maxLength={400}
+                    placeholder="Meet by the delivery desk"
+                    value={pickup}
+                    onChange={(event) => update('pickup', event.target.value)}
                   />
                 </Field>
-                <Choices
-                  options={[149, 199, 249, 500].map((n) => ({ value: String(n), text: '₹' + n }))}
-                  value={target}
-                  onChange={(value) => update('target', value)}
-                  label="Store minimum presets"
-                />
-              </div>
-              <fieldset className="space-y-4 border-y py-4">
-                <legend className="pr-3 font-semibold">Your items</legend>
-                {items.map((item, index) => (
-                  <div key={item.key} className="space-y-2">
-                    <div className="flex items-end gap-2">
-                      <div className="min-w-0 flex-1">
-                        <Field title={`Item ${index + 1}`}>
-                          <Input
-                            required
-                            maxLength={120}
-                            placeholder="Milk, 500 ml"
-                            value={item.name}
-                            onChange={(e) => changeItem(item.key, 'name', e.target.value)}
-                          />
-                        </Field>
-                      </div>
-                      <div className="w-14">
-                        <Field title="Qty">
-                          <Input
-                            className="px-2"
-                            type="number"
-                            min="1"
-                            max="99"
-                            required
-                            value={item.quantity}
-                            onChange={(e) => changeItem(item.key, 'quantity', e.target.value)}
-                          />
-                        </Field>
-                      </div>
-                      <div className="w-20">
-                        <Field title="₹ each">
-                          <Input
-                            className="px-2"
-                            type="number"
-                            min="0"
-                            max="999999"
-                            step=".01"
-                            required
-                            value={item.price}
-                            onChange={(e) => changeItem(item.key, 'price', e.target.value)}
-                          />
-                        </Field>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Input
-                        aria-label={`Notes for item ${index + 1}`}
-                        placeholder="Brand or substitution (optional)"
-                        maxLength={400}
-                        value={item.notes}
-                        onChange={(e) => changeItem(item.key, 'notes', e.target.value)}
-                      />
-                      {items.length > 1 && (
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          aria-label={`Remove item ${index + 1}`}
-                          onClick={() =>
-                            update(
-                              'items',
-                              items.filter((row) => row.key !== item.key)
-                            )
-                          }
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={items.length >= 50}
-                  onClick={() => update('items', [...items, newItem()])}
-                >
-                  <Plus className="mr-2 size-4" />
-                  Add another item
-                </Button>
-                <FreeDeliveryProgress total={total} target={Number(target)} />
               </fieldset>
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Lock cart after</legend>
-                <Choices
-                  options={[15, 30, 45, 60, 120].map((n) => ({
-                    value: String(n),
-                    text: n >= 60 ? n / 60 + 'h' : n + 'm',
-                  }))}
-                  value={minutes}
-                  onChange={(value) => update('minutes', value)}
-                  label="Time until cart locks"
-                />
-              </fieldset>
-              <Field title="Pickup note (optional)">
-                <Input
-                  maxLength={400}
-                  placeholder="Meet by the delivery desk"
-                  value={pickup}
-                  onChange={(event) => update('pickup', event.target.value)}
-                />
-              </Field>
-            </fieldset>
-            <div className="space-y-3 border-t p-4">
+            </div>
+            <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-t bg-card p-3 sm:p-4">
               {error && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="col-span-full text-sm text-destructive">
+                  <CircleAlert
+                    aria-hidden="true"
+                    size={15}
+                    className="mr-1 inline-block align-text-bottom"
+                  />
                   {error}
                 </p>
               )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Check, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface InstallPrompt extends Event {
@@ -65,11 +65,14 @@ export function PWAInstallPrompt() {
     <section className="rounded-xl border bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Download className="text-primary" size={20} />
+          <Download className="text-foreground" size={20} />
           <h2 className="text-base font-bold">Yuvnix on your home screen</h2>
         </div>
         {isInstalled ? (
-          <span className="text-sm text-muted-foreground">Installed</span>
+          <span className="inline-flex items-center gap-1 text-sm text-success">
+            <Check size={14} />
+            Installed
+          </span>
         ) : (
           <Button
             size="sm"

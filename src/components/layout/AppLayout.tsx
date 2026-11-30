@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import { Suspense, useLayoutEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';
@@ -46,6 +47,7 @@ export function AppLayout() {
         <Suspense
           fallback={
             <p role="status" className="shell-width py-10 text-sm text-muted-foreground">
+              <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />
               Loading page…
             </p>
           }

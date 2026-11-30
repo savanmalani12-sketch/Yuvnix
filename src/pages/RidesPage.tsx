@@ -1,7 +1,8 @@
+import { CircleAlert, Info, ArrowRight, Car, Clock3, KeyRound, MapPin, Plus } from 'lucide-react';
+import { RideStatus } from '@/components/rides/RideStatus';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowRight, Car, Clock3, KeyRound, MapPin, Plus } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -16,6 +17,8 @@ type View = 'Upcoming' | 'My rides' | 'Past';
 function RidePlaceholder() {
   return (
     <div role="status" aria-label="Loading rides" className="grid gap-4 md:grid-cols-2">
+      <span>Loading rides…</span>
+      <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />
       {[0, 1].map((i) => (
         <div key={i} className="space-y-4 rounded-xl border bg-card p-6">
           <div className="h-3 w-1/2 rounded-sm bg-muted" />
@@ -90,7 +93,7 @@ export function RidesPage() {
       ) : !user ? (
         <section className="grid overflow-hidden rounded-xl border bg-card md:grid-cols-[1.15fr_1fr]">
           <div className="flex flex-col items-start justify-center px-6 py-9 sm:p-10">
-            <span className="mb-5 grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
+            <span className="mb-5 grid size-10 place-items-center rounded-lg bg-muted text-foreground">
               <Car size={21} />
             </span>
             <h2 className="text-2xl font-bold tracking-tight">Share the trip from your gate.</h2>
@@ -104,13 +107,18 @@ export function RidesPage() {
             </Button>
             {signin.error && (
               <p role="alert" className="mt-3 text-sm text-destructive">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 {readableError(signin.error)}
               </p>
             )}
           </div>
           <div className="flex flex-col justify-center border-t bg-muted/35 px-6 py-8 sm:p-10 md:border-l md:border-t-0">
             <h3 className="mb-5 flex items-center gap-2 text-sm font-semibold">
-              <MapPin size={16} className="text-primary" />
+              <MapPin size={16} className="text-foreground" />
               How a shared ride works
             </h3>
             <RouteStrip pickup="Your residence gate" destination="A stop you share" />
@@ -146,6 +154,11 @@ export function RidesPage() {
             <RidePlaceholder />
           ) : rides.isError ? (
             <div role="alert" className="rounded-xl border bg-card p-5">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               <p>Rides could not load. {readableError(rides.error)}</p>
               <Button className="mt-3" variant="outline" onClick={() => rides.refetch()}>
                 Try again
@@ -155,6 +168,11 @@ export function RidesPage() {
             <>
               {selectedId && !selected && (
                 <div role="status" className="mb-4 rounded-lg border p-4 text-sm">
+                  <Info
+                    aria-hidden="true"
+                    size={15}
+                    className="mr-1 inline-block align-text-bottom"
+                  />
                   This ride is unavailable to your account.{' '}
                   <button className="min-h-11 text-primary underline" onClick={closeDetails}>
                     Dismiss
@@ -169,7 +187,7 @@ export function RidesPage() {
                     const expired = Date.parse(ride.departure_time) <= now;
                     const status =
                       expired && (ride.status === 'open' || ride.status === 'full')
-                        ? 'Departed'
+                        ? 'Expired'
                         : ride.status.charAt(0).toUpperCase() + ride.status.slice(1);
                     const action = isHost
                       ? 'Manage ride'
@@ -186,12 +204,10 @@ export function RidesPage() {
                         <div className="space-y-5 p-5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-2 text-sm font-semibold">
-                              <Car size={16} className="text-primary" />
+                              <Car size={16} className="text-foreground" />
                               {ride.community?.name ?? 'Residence'}
                             </span>
-                            <span className="rounded-full bg-muted px-2 py-1 text-xs font-semibold">
-                              {status}
-                            </span>
+                            <RideStatus status={status.toLowerCase()} />
                           </div>
                           <RouteStrip pickup={ride.pickup_point} destination={ride.destination} />
                           <div className="space-y-1 text-xs">
@@ -217,11 +233,15 @@ export function RidesPage() {
                         </div>
                         <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3">
                           <span className="font-mono text-xs text-muted-foreground">
-                            {mine?.status === 'accepted'
-                              ? 'Confirmed'
-                              : mine?.status === 'pending'
-                                ? 'Pending'
-                                : handle(ride.host?.username)}
+                            {mine?.status === 'accepted' ? (
+                              <RideStatus status="accepted" />
+                            ) : mine?.status === 'pending' ? (
+                              <RideStatus status="pending" />
+                            ) : (
+                              <strong className="font-semibold text-foreground">
+                                {handle(ride.host?.username)}
+                              </strong>
+                            )}
                           </span>
                           <Button
                             variant="outline"
@@ -239,7 +259,7 @@ export function RidesPage() {
                 </div>
               ) : (
                 <section className="rounded-xl border bg-card px-6 py-12 text-center">
-                  <Car className="mx-auto mb-3 text-primary" size={26} />
+                  <Car className="mx-auto mb-3 text-foreground" size={26} />
                   <h2 className="text-xl font-bold">
                     {view === 'Upcoming'
                       ? 'No upcoming rides'

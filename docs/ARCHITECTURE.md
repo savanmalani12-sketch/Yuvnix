@@ -50,7 +50,7 @@ graph TD
 | Layer | Technology | Architecture v3.2 Standards |
 | :--- | :--- | :--- |
 | **Build & Runtime** | Vite 6 + React 18 + TypeScript | Strict compiler configuration (`strict: true`, `noEmit: true`), zero type leakage, sub-second HMR. |
-| **Design System** | Tailwind CSS + shadcn/ui | Radix UI primitives tokenized to an accessible Indigo/Violet palette (`hsl(var(--primary))`). Optimized for mobile touch ergonomics. |
+| **Design System** | Tailwind CSS + shadcn/ui | Radix UI primitives tokenized to an accessible Ink & Cobalt palette (`hsl(var(--primary))`). Optimized for mobile touch ergonomics. |
 | **Routing** | React Router v6 | Nested layouts (`AppLayout`, `BottomNav`, `Header`) and SPA fallback via Cloudflare `_redirects`. |
 | **State & Cache** | TanStack Query v5 | Automated background cache invalidation, deduplication, and real-time cache mutations. |
 | **Form Validation** | React Hook Form + Zod | Uncontrolled performant inputs validated against strict compile-time Zod schemas. |
@@ -89,7 +89,7 @@ yuvnix/
 ├── index.html                   # Mobile-first viewport & typography
 ├── package.json                 # Dependency manifests & build scripts
 ├── postcss.config.js            # PostCSS configuration
-├── tailwind.config.js           # Indigo/Violet theme tokens & keyframes
+├── tailwind.config.js           # Ink & Cobalt theme tokens & keyframes
 ├── tsconfig.json                # Strict TypeScript configuration
 └── vite.config.ts               # Vite configuration with chunk splitting & path aliases
 ```

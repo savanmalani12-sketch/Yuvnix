@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import {
   Dialog,
   DialogContent,
@@ -16,14 +13,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MapPin, Search, Navigation, Loader2, CheckCircle2, Layers } from 'lucide-react';
 import { env } from '@/utils/env';
-
-// Fix Leaflet's default icon URLs for Vite bundling
-delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconUrl: markerIcon,
-  iconRetinaUrl: markerIcon2x,
-  shadowUrl: markerShadow,
-});
 
 export interface SelectedLocation {
   address: string;
@@ -90,6 +79,7 @@ const GoogleMapCanvas: React.FC<GoogleMapCanvasProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const pinRef = useRef<SVGSVGElement>(null);
   const markerRef = useRef<L.Marker | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
 
@@ -123,7 +113,18 @@ const GoogleMapCanvas: React.FC<GoogleMapCanvasProps> = ({
 
     tileLayerRef.current = tiles;
 
-    const marker = L.marker(center, { draggable: true }).addTo(map);
+    const pin = document.createElement('span');
+    if (pinRef.current) pin.append(pinRef.current.cloneNode(true));
+    const icon = L.divIcon({
+      html: pin,
+      className: 'map-pin',
+      iconSize: [30, 30],
+      iconAnchor: [15, 29],
+    });
+    map.attributionControl.setPrefix(false);
+    const marker = L.marker(center, { draggable: true, icon, title: 'Building location' }).addTo(
+      map
+    );
 
     marker.on('dragend', (e) => {
       const pos = e.target.getLatLng();
@@ -142,8 +143,8 @@ const GoogleMapCanvas: React.FC<GoogleMapCanvasProps> = ({
         label.textContent = comm.name;
         L.circle([comm.latitude, comm.longitude], {
           radius: COMMUNITY_PROXIMITY_RADIUS_METERS,
-          color: '#f59e0b',
-          fillColor: '#f59e0b',
+          color: 'hsl(var(--foreground))',
+          fillColor: 'hsl(var(--foreground))',
           fillOpacity: 0.25,
           weight: 2,
           dashArray: '4, 4',
@@ -153,8 +154,8 @@ const GoogleMapCanvas: React.FC<GoogleMapCanvasProps> = ({
 
         L.circleMarker([comm.latitude, comm.longitude], {
           radius: 7,
-          color: '#d97706',
-          fillColor: '#f59e0b',
+          color: 'hsl(var(--card))',
+          fillColor: 'hsl(var(--foreground))',
           fillOpacity: 1,
           weight: 2,
         })
@@ -210,13 +211,16 @@ const GoogleMapCanvas: React.FC<GoogleMapCanvasProps> = ({
 
   return (
     <div className="relative isolate h-[min(30dvh,300px)] min-h-36 w-full bg-muted">
+      <span hidden>
+        <MapPin ref={pinRef} size={30} />
+      </span>
       <div aria-label="Map of the building location" ref={containerRef} className="h-full w-full" />
       <button
         type="button"
         onClick={onToggleStyle}
         className="absolute top-3 right-3 z-[500] bg-background px-2.5 py-1.5 rounded-xl border border-border/80 text-xs font-semibold text-foreground flex items-center gap-1.5 hover:bg-muted transition-colors"
       >
-        <Layers className="w-3.5 h-3.5 text-primary" />
+        <Layers className="w-3.5 h-3.5 text-foreground" />
         <span>{mapStyle === 'streets' ? 'Satellite view' : 'Street view'}</span>
       </button>
     </div>
@@ -452,12 +456,12 @@ function MapPickerDialog({ value, onChange, existingCommunities = [] }: MapAddre
   }
 
   return (
-    <DialogContent className="flex max-h-[85dvh] max-w-xl flex-col gap-0 overflow-hidden bg-card p-0">
+    <DialogContent className="dialog-sections flex max-h-[85dvh] max-w-xl flex-col gap-0 overflow-hidden bg-card p-0">
       <DialogHeader className="border-b p-4 pr-14 text-left">
         <DialogTitle>Pin your building</DialogTitle>
         <DialogDescription>Search for a landmark, tap the map or drag the pin.</DialogDescription>
       </DialogHeader>
-      <div className="min-h-0 overflow-y-auto">
+      <div className="dialog-scroll min-h-0 overflow-y-auto overscroll-contain">
         <div className="space-y-2 p-4">
           <div className="flex items-center gap-2">
             <Input
@@ -515,7 +519,7 @@ function MapPickerDialog({ value, onChange, existingCommunities = [] }: MapAddre
             </ul>
           )}
           <details>
-            <summary className="cursor-pointer py-2 text-sm text-primary">Nearby areas</summary>
+            <summary className="cursor-pointer py-2 text-sm text-foreground">Nearby areas</summary>
             <div className="flex flex-wrap gap-1">
               {CAMPUS_SHORTCUTS.map((shortcut) => (
                 <Button

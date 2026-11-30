@@ -1,9 +1,17 @@
+import {
+  CircleAlert,
+  Info,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  LockKeyhole,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, ArrowRight, Building2, CheckCircle2, LockKeyhole } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,6 +90,11 @@ export function CommunityRequestPage() {
         />
         {message && (
           <p id={name + '-error'} role="alert" className="text-xs text-destructive">
+            <CircleAlert
+              aria-hidden="true"
+              size={15}
+              className="mr-1 inline-block align-text-bottom"
+            />
             {message}
           </p>
         )}
@@ -138,10 +151,13 @@ export function CommunityRequestPage() {
         Staff review the building and its pickup points before adding it to the directory.
       </p>
       {isLoading ? (
-        <p role="status">Loading your account…</p>
+        <p role="status">
+          <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />{' '}
+          Loading your account…
+        </p>
       ) : !user ? (
         <section className="rounded-xl border bg-card p-6 sm:p-8">
-          <Building2 className="mb-4 text-primary" size={25} />
+          <Building2 className="mb-4 text-foreground" size={25} />
           <h2 className="text-xl font-bold">Add your building</h2>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
             Sign in to request a hostel, PG or apartment. Have the street address, delivery desk and
@@ -160,13 +176,18 @@ export function CommunityRequestPage() {
           </Button>
           {issue && (
             <p role="alert" className="mt-3 text-sm text-destructive">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               {issue}
             </p>
           )}
         </section>
       ) : submitted ? (
         <section className="rounded-xl border bg-card p-6 sm:p-8">
-          <CheckCircle2 className="mb-4 text-emerald-700 dark:text-emerald-300" size={25} />
+          <CheckCircle2 className="mb-4 text-success" size={25} />
           <h2 className="text-xl font-bold" role="status">
             Request received
           </h2>
@@ -231,6 +252,11 @@ export function CommunityRequestPage() {
             />
             {nearby && (
               <p role="status" className="rounded-lg border bg-muted px-3 py-2 text-sm">
+                <Info
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 Already listed nearby:{' '}
                 <Link
                   className="font-semibold text-primary underline"
@@ -259,6 +285,11 @@ export function CommunityRequestPage() {
           <div className="p-5 sm:p-6">
             {issue && (
               <p role="alert" className="mb-3 text-sm text-destructive">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 {issue}
               </p>
             )}

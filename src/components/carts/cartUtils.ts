@@ -13,7 +13,7 @@ export function useCartClock() {
 export function cartTiming(status: string, lockAt: string, now: number) {
   if (status !== 'open') return status === 'completed' ? 'Delivered' : status.charAt(0).toUpperCase() + status.slice(1);
   const minutes = Math.ceil((Date.parse(lockAt) - now) / 60000);
-  return minutes > 0 ? `${minutes}m left` : 'Locked';
+  return minutes > 0 ? `Locks in ${minutes}m` : 'Locked';
 }
 
 export function cartError(error: unknown, fallback: string) {

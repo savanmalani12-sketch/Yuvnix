@@ -2,20 +2,20 @@
 name: Yuvnix
 description: A mobile-first residence board for shared groceries, cab seats and conversations.
 colors:
-  primary: "#4F46E5"
-  canvas: "hsl(0 0% 98%)"
-  surface: "#FFFFFF"
-  ink: "hsl(226 25% 12%)"
-  secondary-ink: "hsl(222 10% 38%)"
-  hairline: "hsl(227 12% 85%)"
-  active-surface: "hsl(239 90% 96%)"
-  active-ink: "hsl(244 61% 46%)"
-  countdown: "#D97706"
-  confirmed: "#059669"
-  dark-canvas: "hsl(222 33% 6%)"
-  dark-surface: "hsl(221 22% 10%)"
-  dark-ink: "hsl(216 15% 94%)"
-  dark-action: "hsl(240 90% 78%)"
+  primary: "hsl(229 64% 46%)"
+  canvas: "hsl(40 19% 94%)"
+  surface: "hsl(45 29% 97%)"
+  ink: "hsl(223 15% 9%)"
+  secondary-ink: "hsl(221 10% 36%)"
+  hairline: "hsl(42 11% 68%)"
+  active-surface: "hsl(42 17% 88%)"
+  active-ink: "hsl(223 15% 9%)"
+  countdown: "hsl(36 100% 29%)"
+  confirmed: "hsl(150 63% 25%)"
+  dark-canvas: "hsl(225 17% 9%)"
+  dark-surface: "hsl(224 16% 13%)"
+  dark-ink: "hsl(225 12% 93%)"
+  dark-action: "hsl(226.363636 70.512821% 69.411765%)"
 typography:
   display:
     fontFamily: "Plus Jakarta Sans, sans-serif"
@@ -59,9 +59,9 @@ The home illustration gives the app a specific place. Railings, a waiting cab an
 
 ## Colors
 
-Indigo identifies the primary action and active navigation. Feed flairs pair colour with an icon and text. Grocery carts use indigo, cab shares use green and interest votes use orange. An amber meter tracks progress towards the store minimum and turns emerald at the threshold. Errors carry a rose tone and a written recovery action.
+Cobalt identifies actionable links, primary buttons, focus rings and active navigation. Cart, ride, suggestion and ask flairs pair tinted surfaces with icons and labels. Burnt orange marks upvotes. Delivery progress uses warning until the threshold is met, then success.
 
-The dark appearance uses a slate canvas, a slightly lighter panel and a light indigo action with dark text. Use the semantic CSS variables in shared components so each appearance can set its own contrast. Reserve the brighter semantic colours for marks and meter fills. Small status text uses the darker or lighter steps appropriate to its surface.
+The dark appearance uses a slate canvas, a slightly lighter panel and a light cobalt action with dark text. Use the semantic CSS variables in shared components so each appearance can set its own contrast. Reserve the brighter semantic colours for marks and meter fills. Small status text uses the darker or lighter steps appropriate to its surface.
 
 ## Typography
 
@@ -95,7 +95,7 @@ Cards and dialogs use gently rounded corners. The interest control and mobile ac
 | Restricted pickup | LockKeyhole | Member-only gate details |
 | Updates | Bell | Notifications menu |
 
-Lucide strokes use 1.75 throughout. Metadata icons are usually 14–16px, with larger marks for empty states. Give icon-only buttons an accessible name and 44px touch area on phones.
+Lucide strokes use 2 throughout. Metadata icons are usually 14–16px, with larger marks for empty states. Give icon-only buttons an accessible name and 44px touch area on phones.
 
 **Residence feed card.** Read from flair, handle and time into the title and short body. A cart adds its pooled total and lock deadline. A ride adds its route and seat availability. Votes and replies sit together at the bottom, with the detail link aligned opposite where space allows.
 

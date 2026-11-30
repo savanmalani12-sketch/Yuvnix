@@ -49,7 +49,7 @@
 ## 5. Mobile-First Styling & Design Palette
 
 ### 5.1 Color Tokens
-- Primary palette: Modern Indigo (`#4f46e5` / `hsl(var(--primary))`) with Violet accent (`brand-violet: #7c3aed`).
+- Primary palette: Ink & Cobalt with semantic status and flair tokens.
 - Dark mode compatibility: Semantic CSS variables (`hsl(var(--background))`, `hsl(var(--foreground))`, `hsl(var(--muted))`).
 
 ### 5.2 Responsive Layout

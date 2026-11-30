@@ -1,3 +1,4 @@
+import { CircleAlert, Info } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -87,15 +88,23 @@ export function OfferRideDialog({
         if (!open && !create.isPending) onClose();
       }}
     >
-      <DialogContent className="w-[calc(100%-2rem)] max-h-[85dvh] overflow-auto rounded-xl">
-        <DialogHeader>
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[85dvh] overflow-auto rounded-xl p-4 sm:p-6">
+        <DialogHeader className="pr-9 text-left">
           <DialogTitle>Offer a ride</DialogTitle>
           <DialogDescription>Share the seats available from your residence gate.</DialogDescription>
         </DialogHeader>
         {memberships.isLoading ? (
-          <p role="status">Finding your residences…</p>
+          <p role="status">
+            <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />{' '}
+            Finding your residences…
+          </p>
         ) : memberships.isError ? (
           <div role="alert">
+            <CircleAlert
+              aria-hidden="true"
+              size={15}
+              className="mr-1 inline-block align-text-bottom"
+            />
             Your residences could not load.{' '}
             <Button variant="outline" onClick={() => memberships.refetch()}>
               Retry
@@ -142,7 +151,12 @@ export function OfferRideDialog({
             </label>
             <label className="block text-sm font-semibold">
               Departure · local time
-              <Input className="mt-1" type="datetime-local" name="departure" required />
+              <Input
+                className="mt-1 min-w-0 max-w-full px-2"
+                type="datetime-local"
+                name="departure"
+                required
+              />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="text-sm font-semibold">
@@ -181,6 +195,11 @@ export function OfferRideDialog({
             </label>
             {create.error && (
               <p role="alert" className="text-sm text-destructive">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 {readableError(create.error)}
               </p>
             )}

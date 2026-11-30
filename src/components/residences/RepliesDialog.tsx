@@ -1,6 +1,6 @@
+import { CircleAlert, Info, CornerDownRight, X } from 'lucide-react';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CornerDownRight, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/services/supabase';
@@ -77,12 +77,12 @@ export function RepliesDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex h-[min(560px,85dvh)] flex-col gap-0 overflow-hidden p-0">
-        <header className="border-b p-5 pr-14">
+      <DialogContent className="dialog-sections flex h-[min(560px,85dvh)] flex-col gap-0 overflow-hidden p-0">
+        <header className="shrink-0 border-b p-4 pr-14">
           <DialogTitle>Replies</DialogTitle>
-          <DialogDescription className="mt-1 break-words">{entry.title}</DialogDescription>
+          <DialogDescription className="mt-1 line-clamp-2 break-words">{entry.title}</DialogDescription>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="dialog-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
           {entry.body && (
             <p className="mb-4 whitespace-pre-wrap break-words border-b pb-3 text-sm">
               {entry.body}
@@ -90,11 +90,17 @@ export function RepliesDialog({
           )}
           {replies.isLoading && (
             <p role="status" className="text-sm text-muted-foreground">
+              <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />
               Loading replies…
             </p>
           )}
           {replies.isError && (
             <div role="alert" className="text-sm text-destructive">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               Replies couldn’t load.{' '}
               <button className="min-h-11 underline" onClick={() => replies.refetch()}>
                 Try again
@@ -111,7 +117,9 @@ export function RepliesDialog({
               className={'mb-3 text-sm ' + (depth ? 'border-l pl-3' : '')}
             >
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="font-mono">{displayHandle(row.profiles?.username)}</span>
+                <span className="font-mono font-semibold text-foreground">
+                  {displayHandle(row.profiles?.username)}
+                </span>
                 <time dateTime={row.created_at}>{relativeTime(row.created_at)}</time>
               </div>
               <p className="mt-1 whitespace-pre-wrap break-words">{row.body}</p>
@@ -139,7 +147,7 @@ export function RepliesDialog({
           )}
         </div>
         <form
-          className="space-y-2 border-t p-4"
+          className="shrink-0 space-y-2 border-t bg-background p-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (body.trim() && !send.isPending) send.mutate();
@@ -176,6 +184,11 @@ export function RepliesDialog({
           </div>
           {send.isError && (
             <p role="alert" className="text-sm text-destructive">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               Your reply couldn’t be saved. Try again.
             </p>
           )}

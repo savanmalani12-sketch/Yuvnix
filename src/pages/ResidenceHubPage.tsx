@@ -1,3 +1,4 @@
+import { CircleAlert, Info } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +20,7 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { CreateCartModal } from '@/components/carts/CreateCartModal';
 import { SuggestionsComposer } from '@/components/residences/SuggestionsComposer';
 import { AccessReview } from '@/components/residences/AccessReview';
+import { useCartClock } from '@/components/carts/cartUtils';
 import { ResidenceFeedCard } from '@/components/residences/ResidenceFeedCard';
 import { RepliesDialog } from '@/components/residences/RepliesDialog';
 import {
@@ -35,6 +37,7 @@ type Filter = (typeof filters)[number];
 type Sort = 'Active' | 'Closing soon' | 'Top' | 'New';
 
 function BuildingFeed({ id, userId }: { id: string; userId: string }) {
+  const now = useCartClock();
   const [filter, setFilter] = useState<Filter>('All');
   const [sort, setSort] = useState<Sort>('Active');
   const [thread, setThread] = useState<ResidenceFeedEntry | null>(null);
@@ -77,7 +80,7 @@ function BuildingFeed({ id, userId }: { id: string; userId: string }) {
       />
       {posted && (
         <p role="status" className="flex items-center gap-1.5 text-sm text-foreground">
-          <Check className="size-4 text-emerald-700 dark:text-emerald-300" />
+          <Check className="size-4 text-success" />
           Your post is published.
         </p>
       )}
@@ -90,7 +93,7 @@ function BuildingFeed({ id, userId }: { id: string; userId: string }) {
                 type="button"
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
-                className="min-h-12 border-b-2 border-transparent px-2 text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary sm:px-3"
+                className="min-h-12 border-b-2 border-transparent px-2 text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:border-border-strong aria-pressed:text-foreground sm:px-3"
               >
                 {value}
               </button>
@@ -118,6 +121,11 @@ function BuildingFeed({ id, userId }: { id: string; userId: string }) {
         )}
         {feed.isError && (
           <div role="alert" className="space-y-2 p-5">
+            <CircleAlert
+              aria-hidden="true"
+              size={15}
+              className="mr-1 inline-block align-text-bottom"
+            />
             <p className="text-sm">The building feed couldn’t load.</p>
             <Button variant="outline" onClick={() => feed.refetch()}>
               Try again
@@ -140,6 +148,7 @@ function BuildingFeed({ id, userId }: { id: string; userId: string }) {
           {entries.map((entry) => (
             <ResidenceFeedCard
               key={entry.id}
+              now={now}
               entry={entry}
               userId={userId}
               onReplies={() => setThread(entry)}
@@ -206,14 +215,24 @@ export function ResidenceHubPage() {
     return (
       <PageContainer>
         {back}
-        <p role="status">Loading residence…</p>
+        <p role="status">
+          <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />{' '}
+          Loading residence…
+        </p>
       </PageContainer>
     );
   if (directory.isError || memberships.isError)
     return (
       <PageContainer>
         {back}
-        <p role="alert">The residence couldn’t load.</p>
+        <p role="alert">
+          <CircleAlert
+            aria-hidden="true"
+            size={15}
+            className="mr-1 inline-block align-text-bottom"
+          />{' '}
+          The residence couldn’t load.
+        </p>
         <Button
           variant="link"
           onClick={() => {
@@ -273,6 +292,11 @@ export function ResidenceHubPage() {
           role="alert"
           className="mb-4 rounded-lg border border-destructive/30 p-3 text-sm text-destructive"
         >
+          <CircleAlert
+            aria-hidden="true"
+            size={15}
+            className="mr-1 inline-block align-text-bottom"
+          />
           Your membership couldn’t be updated. Try again.
         </p>
       )}
@@ -292,7 +316,7 @@ export function ResidenceHubPage() {
             className={(infoOpen ? 'block' : 'hidden') + ' pb-4 lg:block lg:pb-0'}
           >
             <h2 className="flex items-center gap-2 font-semibold">
-              <ShieldCheck className="size-4 text-primary" />
+              <ShieldCheck className="size-4 text-foreground" />
               About this residence
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -314,6 +338,11 @@ export function ResidenceHubPage() {
                 <p className="text-sm text-muted-foreground">Loading pickup points…</p>
               ) : gates.isError ? (
                 <p role="alert" className="text-sm">
+                  <CircleAlert
+                    aria-hidden="true"
+                    size={15}
+                    className="mr-1 inline-block align-text-bottom"
+                  />
                   Pickup points couldn’t load.{' '}
                   <button
                     className="min-h-11 text-primary underline"

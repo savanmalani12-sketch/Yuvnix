@@ -1,6 +1,6 @@
+import { CircleAlert, ChevronDown, Lightbulb, Megaphone, CircleHelp, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Lightbulb, Megaphone, MessageSquarePlus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/services/supabase';
@@ -8,7 +8,7 @@ import type { DiscussionKind } from '@/types/residenceFeed';
 
 export const discussionFlairs = {
   suggestion: { label: 'Suggestion', icon: Lightbulb },
-  ask: { label: 'Quick ask', icon: MessageSquarePlus },
+  ask: { label: 'Quick ask', icon: CircleHelp },
   notice: { label: 'Gate notice', icon: Megaphone },
 };
 
@@ -53,7 +53,7 @@ export function SuggestionsComposer({
         onClick={() => setExpanded(!expanded)}
         className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 text-left text-sm font-semibold hover:bg-muted"
       >
-        <Plus className="size-4 text-primary" />
+        <Plus className="size-4 text-foreground" />
         Post to your residence
         <ChevronDown className={'ml-auto size-4 ' + (expanded ? 'rotate-180' : '')} />
       </button>
@@ -77,7 +77,7 @@ export function SuggestionsComposer({
                     key={value}
                     aria-pressed={kind === value}
                     onClick={() => setKind(value)}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-xs hover:bg-muted aria-pressed:border-primary aria-pressed:text-primary"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-xs hover:bg-muted aria-pressed:border-border-strong aria-pressed:text-foreground"
                   >
                     <Flair className="size-3.5" />
                     {discussionFlairs[value].label}
@@ -110,6 +110,11 @@ export function SuggestionsComposer({
           </fieldset>
           {post.isError && (
             <p role="alert" className="text-sm text-destructive">
+              <CircleAlert
+                aria-hidden="true"
+                size={15}
+                className="mr-1 inline-block align-text-bottom"
+              />
               Your post couldn’t be saved. Try again.
             </p>
           )}

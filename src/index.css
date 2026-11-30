@@ -13,53 +13,82 @@
 @layer base {
   :root {
     color-scheme: light;
-    --background: 0 0% 98%;
-    --foreground: 226 25% 12%;
-    --card: 0 0% 100%;
-    --card-foreground: var(--foreground);
-    --popover: var(--card);
-    --popover-foreground: var(--foreground);
-    --primary: 243.4 75.4% 58.6%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 96%;
-    --secondary-foreground: var(--foreground);
-    --muted: var(--secondary);
-    --muted-foreground: 222 10% 38%;
-    --accent: 239 90% 96%;
-    --accent-foreground: 244 61% 46%;
-    --destructive: 345 82% 43%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 227 12% 85%;
-    --input: 226 13% 77%;
-    --ring: var(--primary);
-    --radius: .75rem;
+    --scrim: 225 17% 9%;
+    --background: 40 19% 94%;
+    --foreground: 223 15% 9%;
+    --card: 45 29% 97%;
+    --card-foreground: 223 15% 9%;
+    --popover: 45 29% 97%;
+    --popover-foreground: 223 15% 9%;
+    --primary: 229 64% 46%;
+    --primary-foreground: 230 43% 97%;
+    --secondary: 42 17% 88%;
+    --secondary-foreground: 223 15% 9%;
+    --muted: 42 17% 88%;
+    --muted-foreground: 221 10% 36%;
+    --accent: 42 17% 88%;
+    --accent-foreground: 223 15% 9%;
+    --border: 42 11% 68%;
+    --border-strong: 42 7% 46%;
+    --input: 42 7% 46%;
+    --ring: 229 64% 46%;
+    --radius: 0.625rem;
+
+    --upvote: 17 88% 40%;
+    --success: 150 63% 25%;
+    --warning: 36 100% 29%;
+    --destructive: 0 65% 42%;
+    --destructive-foreground: 45 29% 97%;
+
+    --flair-cart-bg: 129 24% 89%;       --flair-cart-fg: 136 43% 25%;
+    --flair-ride-bg: 222 49% 91%;       --flair-ride-fg: 228 55% 36%;
+    --flair-suggestion-bg: 44 58% 86%;  --flair-suggestion-fg: 42 85% 22%;
+    --flair-ask-bg: 330 31% 90%;        --flair-ask-fg: 331 41% 30%;
   }
+
   .dark {
     color-scheme: dark;
-    --background: 222 33% 6%;
-    --foreground: 216 15% 94%;
-    --card: 221 22% 10%;
-    --primary: 240 90% 78%;
-    --primary-foreground: 233 48% 14%;
-    --accent: 233 33% 19%;
-    --accent-foreground: 238 97% 84%;
-    --secondary: 220 18% 15%;
-    --muted-foreground: 216 12% 71%;
-    --border: 220 14% 25%;
-    --input: 220 13% 40%;
-    --destructive: 350 94% 74%;
-    --destructive-foreground: 233 48% 14%;
+    --background: 225 17% 9%;
+    --foreground: 225 12% 93%;
+    --card: 224 16% 13%;
+    --card-foreground: 225 12% 93%;
+    --popover: 224 16% 13%;
+    --popover-foreground: 225 12% 93%;
+    --primary: 226.363636 70.512821% 69.411765%;
+    --primary-foreground: 225 27% 9%;
+    --secondary: 222 15% 17%;
+    --secondary-foreground: 225 12% 93%;
+    --muted: 222 15% 17%;
+    --muted-foreground: 223 11% 68%;
+    --accent: 222 15% 17%;
+    --accent-foreground: 225 12% 93%;
+    --border: 221 13% 28%;
+    --border-strong: 220 13% 46%;
+    --input: 220 13% 46%;
+    --ring: 226.363636 70.512821% 69.411765%;
+
+    --upvote: 20 86% 65%;
+    --success: 148 45% 55%;
+    --warning: 38 75% 56%;
+    --destructive: 4 82% 67%;
+    --destructive-foreground: 225 17% 9%;
+
+    --flair-cart-bg: 141 24% 16%;       --flair-cart-fg: 135 39% 74%;
+    --flair-ride-bg: 225 37% 21%;       --flair-ride-fg: 227 72% 82%;
+    --flair-suggestion-bg: 44 37% 16%;  --flair-suggestion-fg: 44 69% 68%;
+    --flair-ask-bg: 322 20% 19%;        --flair-ask-fg: 333 52% 79%;
   }
   * { @apply border-border; }
+  input, select, textarea { @apply border-border-strong; }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
     -webkit-tap-highlight-color: transparent;
   }
   :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
-  .lucide { stroke-width: 1.75; flex-shrink: 0; }
+  .lucide { stroke-width: 2; flex-shrink: 0; }
   html { scroll-padding-top: 5rem; }
-  body { caret-color: hsl(var(--primary)); }
+
   .font-mono { font-variant-numeric: tabular-nums; }
   @media (max-width: 767px) { button, [role="button"] { min-height: 44px; } }
   @media (prefers-reduced-motion: reduce) {
@@ -73,12 +102,9 @@
 }
 @layer components {
   .preview-card { @apply flex min-w-0 flex-col rounded-xl border bg-card p-5 lg:p-6; }
-  .cart-deadline { @apply bg-muted text-muted-foreground; }
-  .cart-deadline[data-status="open"] { @apply bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200; }
-  .cart-deadline[data-status="locked"], .cart-deadline[data-status="cancelled"] { @apply bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200; }
-  .cart-deadline[data-status="delivered"] { @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200; }
+
   .preview-meta { @apply flex items-center justify-between gap-2 text-xs text-muted-foreground; }
-  .flair { @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold; }
+  .flair { @apply inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold; }
   .flair svg { width: 14px; height: 14px; }
   .preview-card h3 { @apply mt-5 text-[19px] font-bold tracking-tight; }
   .preview-card > p { @apply mt-1 text-sm leading-relaxed text-muted-foreground; }
@@ -90,5 +116,43 @@
   }
   .safe-area-top {
     padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+/* Leaflet mounts its controls outside the React component tree. */
+.leaflet-container { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.leaflet-container .leaflet-control-attribution,
+.leaflet-container .leaflet-bar a,
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: hsl(var(--card)); color: hsl(var(--foreground));
+}
+.leaflet-container .leaflet-control-attribution a { color: hsl(var(--primary)); }
+.leaflet-container .leaflet-bar { border-color: hsl(var(--border-strong)); }
+.leaflet-container .leaflet-bar a:hover { background: hsl(var(--muted)); }
+.map-pin { color: hsl(var(--foreground)); }
+.map-pin svg { fill: hsl(var(--card)); }
+:root:not(.dark) .text-warning { color: color-mix(in srgb, hsl(var(--warning)) 92%, hsl(var(--foreground))); }
+
+@media (max-width: 639px) {
+  [role="dialog"] :is(input, select, textarea) { font-size: 1rem; }
+}
+
+/* With a short viewport, let the whole dialog scroll so the keyboard and
+   action row cannot squeeze the fields or message history out of view. */
+@media (max-height: 540px) {
+  .dialog-sections {
+    display: block;
+    height: auto;
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .dialog-sections [role="log"].dialog-scroll {
+    max-height: 42dvh;
+    overflow-y: auto;
+  }
+  .dialog-sections :is(.dialog-form, .dialog-scroll) {
+    display: block;
+    overflow: visible;
   }
 }

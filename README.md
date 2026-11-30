@@ -39,7 +39,7 @@ yuvnix/
 │   ├── types/                   # Strict TypeScript definitions & PostgreSQL database types
 │   ├── utils/                   # cn, formatters, type-safe env validator
 │   ├── App.tsx                  # Root Providers & React Router
-│   ├── index.css                # Indigo/Violet theme design tokens
+│   ├── index.css                # cobalt theme design tokens
 │   └── main.tsx                 # DOM entry point
 ├── .env.example                 # Environment variable templates
 ├── components.json              # shadcn/ui configuration

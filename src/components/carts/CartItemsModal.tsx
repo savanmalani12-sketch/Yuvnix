@@ -1,6 +1,7 @@
+import { CircleAlert, Info, Clock, MapPin, Trash2 } from 'lucide-react';
+import { CartDeadline } from './CartDeadline';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, MapPin, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -14,7 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/services/supabase';
 import { formatDateTime } from '@/utils/formatters';
 import { cartMoney, FreeDeliveryProgress } from './FreeDeliveryProgress';
-import { cartError, cartTiming, joinCart, useCartClock } from './cartUtils';
+import { cartError, joinCart, useCartClock } from './cartUtils';
 
 interface Props {
   cartId: string | null;
@@ -160,15 +161,23 @@ function CartDetails({ id }: { id: string }) {
       <DialogHeader className="pr-10 text-left">
         <DialogTitle>{cart?.title || 'Cart details'}</DialogTitle>
         <DialogDescription>
-          {cart
-            ? [cart.store_name, cartTiming(cart.status, cart.lock_at, now)]
-                .filter(Boolean)
-                .join(' · ')
-            : 'Items and pickup details for your order.'}
+          {cart ? (
+            <>
+              {cart.store_name} ·{' '}
+              <CartDeadline status={cart.status} deadline={cart.lock_at} now={now} />
+            </>
+          ) : (
+            'Items and pickup details for your order.'
+          )}
         </DialogDescription>
       </DialogHeader>
       {error ? (
         <div role="alert" className="space-y-2 text-sm">
+          <CircleAlert
+            aria-hidden="true"
+            size={15}
+            className="mr-1 inline-block align-text-bottom"
+          />
           <p>This cart could not be opened. Check your residence membership or try again.</p>
           <Button variant="outline" onClick={() => refetch()}>
             Retry
@@ -176,6 +185,7 @@ function CartDetails({ id }: { id: string }) {
         </div>
       ) : isPending ? (
         <p role="status" className="p-4 text-sm text-muted-foreground">
+          <Info aria-hidden="true" size={15} className="mr-1 inline-block align-text-bottom" />
           Loading items…
         </p>
       ) : (
@@ -233,7 +243,7 @@ function CartDetails({ id }: { id: string }) {
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-sm font-semibold">{item.item_name}</p>
                       <p className="break-words text-xs text-muted-foreground">
-                        <span className="font-mono">
+                        <span className="font-mono font-semibold text-foreground">
                           @{item.added_by?.username?.replace(/^@/, '') || 'resident'}
                         </span>
                         {item.notes && ' · ' + item.notes}
@@ -261,6 +271,11 @@ function CartDetails({ id }: { id: string }) {
             </section>
             {edit.error && (
               <p role="alert" className="text-sm text-destructive">
+                <CircleAlert
+                  aria-hidden="true"
+                  size={15}
+                  className="mr-1 inline-block align-text-bottom"
+                />
                 {cartError(edit.error, 'The cart could not be updated. Try again.')}
               </p>
             )}

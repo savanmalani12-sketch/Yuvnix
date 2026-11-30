@@ -1,1 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#4f46e5"/><g fill="#fff"><path d="m8 11 8 3 9 14-6 6z"/><path d="m30 11 10 1-15 26-8-2z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#222733"/>
+      <stop offset="100%" stop-color="#11141B"/>
+    </radialGradient>
+    <linearGradient id="creamL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#EAE3D5"/>
+    </linearGradient>
+    <linearGradient id="creamShade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFE8DA"/>
+      <stop offset="100%" stop-color="#CFC7B6"/>
+    </linearGradient>
+    <linearGradient id="blueR" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9EB3FF"/>
+      <stop offset="55%" stop-color="#7690ED"/>
+      <stop offset="100%" stop-color="#5B76DE"/>
+    </linearGradient>
+    <linearGradient id="blueShade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5B76DE"/>
+      <stop offset="100%" stop-color="#415AC2"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="38%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#FF8354"/>
+      <stop offset="65%" stop-color="#DF5320"/>
+      <stop offset="100%" stop-color="#AC360E"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+  <!-- Left Cream Satin Arm -->
+  <path fill="url(#creamL)" d="M13.5 15.8c-.8-1.1 0-2.8 1.4-2.8h4.8c1.7 0 3.3.8 4.2 2.2l11.1 16-6.2 9.2L13.5 15.8Z"/>
+  <path fill="url(#creamShade)" opacity="0.5" d="M13.5 15.8c-.8-1.1 0-2.8 1.4-2.8h1.8l14.1 19.6-2 7.8L13.5 15.8Z"/>
+  <!-- Right Cobalt Satin Ribbon wrapping smoothly into central stem -->
+  <path fill="url(#blueR)" d="M44.3 13h4.8c1.4 0 2.2 1.7 1.4 2.8L38 33.8c-.9 1.3-1.4 2.8-1.4 4.3V49c0 1.4-1.1 2.5-2.5 2.5h-4.2c-1.4 0-2.5-1.1-2.5-2.5V35.5c0-2.4.7-4.8 2.1-6.8l10.2-13.2c1-1.6 2.7-2.5 4.6-2.5Z"/>
+  <!-- Inner fold depth strictly within stem -->
+  <path fill="url(#blueShade)" opacity="0.55" d="M36.6 49c0 1.4-1.1 2.5-2.5 2.5h-2V38c0-2.1.8-4 2.2-5.4l2.3-2.1v18.5Z"/>
+  <!-- Warm Terracotta Spark -->
+  <circle cx="32" cy="19.2" r="4.3" fill="url(#orb)"/>
+</svg>
