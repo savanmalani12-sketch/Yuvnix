@@ -1,33 +1,59 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
+import { Suspense, useLayoutEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { ConfigurationBanner } from '@/components/common/ConfigurationBanner';
 import { UsernameModal } from '@/components/common/UsernameModal';
-import { PWAInstallPrompt } from '@/components/common/PWAInstallPrompt';
 
-export const AppLayout: React.FC = () => {
+export function AppLayout() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0 });
+    const titles: Record<string, string> = {
+      '/communities': 'Residences',
+      '/communities/request': 'Request a residence',
+      '/rides': 'Rides',
+      '/carts': 'Group carts',
+      '/profile': 'Profile',
+      '/auth/callback': 'Signing in',
+    };
+    const path = pathname.replace(/\/+$/, '');
+    const title =
+      titles[path] ??
+      (path.startsWith('/communities/')
+        ? 'Residence'
+        : path.startsWith('/rides/')
+          ? 'Ride details'
+          : 'Page not found');
+    document.title = path ? title + ' | Yuvnix' : 'Yuvnix — Your people. Your community.';
+  }, [pathname]);
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary">
-      {/* Dev Configuration Banner (if credentials pending) */}
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <a
+        href="#page-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-[80] focus:rounded-md focus:bg-card focus:p-3"
+      >
+        Skip to content
+      </a>
       <ConfigurationBanner />
-
-      {/* Top Header */}
       <Header />
-
-      {/* Username Setup Prompt for New Users */}
       <UsernameModal />
-
-      {/* PWA Install Prompt Banner */}
-      <PWAInstallPrompt />
-
-      {/* Main Page Slot (pb-20 on mobile to leave clearance for bottom nav) */}
-      <div className="flex-1 pb-20 md:pb-8">
-        <Outlet />
+      <div
+        id="page-content"
+        tabIndex={-1}
+        className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] focus:outline-none md:pb-0"
+      >
+        <Suspense
+          fallback={
+            <p role="status" className="shell-width py-10 text-sm text-muted-foreground">
+              Loading page…
+            </p>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </div>
-
-      {/* Mobile-First Bottom Navigation Bar */}
       <BottomNav />
     </div>
   );
-};
+}

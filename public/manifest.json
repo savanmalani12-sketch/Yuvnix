@@ -43,9 +43,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Communities",
-      "short_name": "Communities",
-      "description": "Browse your residence and campus communities",
+      "name": "Residences",
+      "short_name": "Residences",
+      "description": "Browse hostels, PGs and student apartments",
       "url": "/communities",
       "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     },
@@ -59,7 +59,7 @@
     {
       "name": "Shared Rides",
       "short_name": "Rides",
-      "description": "Find and offer shared campus taxi rides",
+      "description": "Find and offer shared taxi rides from your residence",
       "url": "/rides",
       "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     }

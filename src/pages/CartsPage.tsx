@@ -1,321 +1,289 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Clock, MapPin, MessageSquare, Plus, ShoppingBag } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import { EmptyState } from '@/components/common/EmptyState';
-import { supabase } from '@/services/supabase';
-import { formatDateTime } from '@/utils/formatters';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  PlusCircle,
-  Clock,
-  MessageSquare,
-  Store,
-  Info,
-  Loader2,
-  ShoppingCart,
-  LogIn,
-  Zap,
-  CheckCircle2,
-} from 'lucide-react';
+import { supabase } from '@/services/supabase';
+import { FreeDeliveryProgress } from '@/components/carts/FreeDeliveryProgress';
+import { cartError, cartTiming, useCartClock } from '@/components/carts/cartUtils';
 import { CreateCartModal } from '@/components/carts/CreateCartModal';
 import { CartItemsModal } from '@/components/carts/CartItemsModal';
 import { CartChatModal } from '@/components/carts/CartChatModal';
 
-export const CartsPage: React.FC = () => {
-  const { user, isAuthenticated, signInWithGoogle } = useAuth();
-  const queryClient = useQueryClient();
+const sections = ['Open', 'Past', 'All'] as const;
+type Section = (typeof sections)[number];
 
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedCartIdForItems, setSelectedCartIdForItems] = useState<string | null>(null);
-  const [selectedCartForChat, setSelectedCartForChat] = useState<{ id: string; title: string } | null>(null);
+export function CartsPage() {
+  const auth = useAuth();
+  const userId = auth.user?.id;
+  const cache = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const cartId = params.get('cart');
+  const [create, setCreate] = useState(false);
+  const [chat, setChat] = useState<{ id: string; title: string } | null>(null);
+  const [section, setSection] = useState<Section>('Open');
+  const [signInError, setSignInError] = useState('');
+  const now = useCartClock();
 
-  // Fetch user's joined communities
-  const { data: userCommunities = [] } = useQuery({
-    queryKey: ['my_active_communities', user?.id],
-    enabled: Boolean(user?.id),
+  const memberships = useQuery({
+    queryKey: ['my_active_communities', userId],
+    enabled: Boolean(userId),
     queryFn: async () => {
-      if (!user?.id) return [];
       const { data, error } = await supabase
         .from('community_memberships')
-        .select(`
-          community_id,
-          community:communities!community_id(id, name, general_area)
-        `)
-        .eq('user_id', user.id)
+        .select('community:communities!community_id(id,name,general_area)')
+        .eq('user_id', userId!)
         .eq('is_active', true);
-
-      if (error) {
-        console.warn('Could not fetch active communities:', error.message);
-        return [];
-      }
-
-      return (data || [])
-        .map((m) => m.community)
-        .filter(Boolean) as { id: string; name: string; general_area: string | null }[];
+      if (error) throw error;
+      return data.flatMap((row) => (row.community ? [row.community] : []));
     },
   });
-
-  // Fetch active carts
-  const {
-    data: carts = [],
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['group_carts'],
-    enabled: isAuthenticated,
+  const carts = useQuery({
+    queryKey: ['group_carts', userId],
+    enabled: Boolean(userId),
+    refetchInterval: 30000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('group_carts')
-        .select(`
-          id,
-          community_id,
-          created_by_user_id,
-          title,
-          store_name,
-          status,
-          lock_at,
-          pickup_instructions,
-          total_estimated_amount,
-          host_initial_amount,
-          target_amount,
-          created_at,
-          updated_at,
-          community:communities(name),
-          cart_items(id, is_fulfilled)
-        `)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        throw error;
-      }
+        .select(
+          'id,title,store_name,status,lock_at,target_amount,total_estimated_amount,community:communities(name),cart_items(count)'
+        )
+        .order('lock_at', { ascending: true });
+      if (error) throw error;
       return data;
     },
   });
-
-  const handleStartCartClick = () => {
-    if (!isAuthenticated) {
-      signInWithGoogle();
-      return;
+  const filtered = (carts.data || []).filter((cart) => {
+    const open = cart.status === 'open' && Date.parse(cart.lock_at) > now;
+    return section === 'All' || (section === 'Open' ? open : !open);
+  });
+  if (section === 'Past') filtered.reverse();
+  const updateDetail = (id?: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (id) next.set('cart', id);
+        else next.delete('cart');
+        return next;
+      },
+      { preventScrollReset: true }
+    );
+  async function signIn() {
+    try {
+      setSignInError('');
+      await auth.signInWithGoogle();
+    } catch (error) {
+      setSignInError(cartError(error, 'Sign-in could not start. Try again.'));
     }
-    setIsCreateOpen(true);
-  };
+  }
 
   return (
     <PageContainer
-      title="Group Grocery Orders"
-      subtitle="Pool grocery items with neighbors to save delivery fees. Group carts feature product lists, lock timers, and private group chat."
+      title="Group carts"
+      subtitle="Pool a grocery order with your building and collect it together at the gate."
       action={
-        <Button onClick={handleStartCartClick} className="gap-2 font-semibold">
-          <PlusCircle className="w-4 h-4" />
-          <span>Start Group Cart</span>
-        </Button>
+        userId && memberships.data?.length ? (
+          <Button onClick={() => setCreate(true)}>
+            <Plus className="mr-2 size-4" />
+            Start cart
+          </Button>
+        ) : undefined
       }
     >
-      {/* Product Rule Notice */}
-      <div className="mb-6 p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 text-xs flex items-start gap-3">
-        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-        <div className="text-muted-foreground leading-relaxed">
-          <strong className="text-foreground">Peer-to-Peer Model:</strong> Students coordinate who places the order, pays the store directly, and collects at the verified gate. Yuvnix does not charge students or process payments.
-        </div>
-      </div>
-
-      {/* Sign In Required State */}
-      {!isAuthenticated && (
-        <Card className="p-8 text-center border-dashed">
-          <div className="max-w-md mx-auto space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-              <ShoppingCart className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold">Sign In to View Group Carts</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Group grocery carts are pooled by verified residents in your hostel or PG. Sign in with your student account to join active orders and save on delivery fees.
+      {auth.isLoading ? (
+        <ListSkeleton />
+      ) : !userId ? (
+        <section className="grid overflow-hidden rounded-xl border bg-card md:grid-cols-[1.1fr_1fr]">
+          <div className="flex flex-col items-start justify-center p-6 sm:p-10">
+            <ShoppingBag aria-hidden className="mb-5 size-7 text-primary" />
+            <h2 className="max-w-sm text-2xl font-semibold tracking-tight sm:text-3xl">
+              Share the order. Save the delivery fee.
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+              Sign in to see open carts in your residence. Add your items before the cart locks and
+              settle your share at pickup.
             </p>
-            <Button onClick={() => signInWithGoogle()} className="font-semibold gap-2 mt-2">
-              <LogIn className="w-4 h-4" />
-              <span>Sign In with Google</span>
+            <Button className="mt-6" onClick={signIn}>
+              Sign in with Google <ArrowRight className="ml-2 size-4" />
             </Button>
+            {signInError && (
+              <p className="mt-3 text-sm text-destructive" role="alert">
+                {signInError}
+              </p>
+            )}
           </div>
-        </Card>
-      )}
-
-      {/* Loading State */}
-      {isAuthenticated && isLoading && (
-        <div className="py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-sm">Loading active grocery carts...</p>
-        </div>
-      )}
-
-      {/* Error State */}
-      {isAuthenticated && error && !isLoading && (
-        <div className="p-4 mb-6 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-sm">
-          Failed to load group carts: {(error as Error).message}
-        </div>
-      )}
-
-      {/* Grid of Group Carts */}
-      {isAuthenticated && !isLoading && !error && carts.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {carts.map((cart) => {
-            const communityName =
-              cart.community && typeof cart.community === 'object' && 'name' in cart.community
-                ? (cart.community as { name: string }).name
-                : 'Community';
-            const itemsCount = cart.cart_items?.length || 0;
-            const isLockImminent =
-              new Date(cart.lock_at).getTime() - Date.now() < 3600 * 1000 &&
-              new Date(cart.lock_at).getTime() > Date.now();
-
-            return (
-              <Card key={cart.id} className="hover:border-primary/40 transition-all flex flex-col justify-between">
-                <CardHeader className="space-y-3 pb-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <Badge variant="outline" className="mb-1.5 text-[11px]">
-                        {communityName}
-                      </Badge>
-                      <CardTitle className="text-lg font-bold">{cart.title}</CardTitle>
-                    </div>
-                    <StatusBadge status={cart.status} />
+          <div className="flex items-center justify-center border-t bg-[#f4f1e9] p-5 dark:bg-muted/40 md:border-l md:border-t-0 sm:p-9">
+            <div className="w-full max-w-sm rounded-lg border bg-card p-5">
+              <div className="mb-5 flex items-center justify-between text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <ShoppingBag className="size-4" />
+                  Example order
+                </span>
+                <span className="font-mono">3 items</span>
+              </div>
+              <p className="font-semibold">An evening grocery run</p>
+              <dl className="my-4 space-y-2 border-y py-4 text-sm">
+                {[
+                  ['Milk', '₹55'],
+                  ['Bread', '₹50'],
+                  ['Biscuits', '₹40'],
+                ].map(([name, price]) => (
+                  <div className="flex justify-between" key={name}>
+                    <dt>{name}</dt>
+                    <dd className="font-mono">{price}</dd>
                   </div>
-
-                  {cart.store_name && (
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Store className="w-3.5 h-3.5 text-primary" />
-                      <span>
-                        Store: <strong>{cart.store_name}</strong>
+                ))}
+              </dl>
+              <FreeDeliveryProgress total={145} target={199} />
+            </div>
+          </div>
+        </section>
+      ) : (
+        <>
+          <div role="group" aria-label="Filter carts" className="mb-5 flex gap-1 border-b">
+            {sections.map((s) => (
+              <button
+                key={s}
+                aria-pressed={section === s}
+                onClick={() => setSection(s)}
+                className="min-h-11 border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          {memberships.error && (
+            <p role="alert" className="mb-4 text-sm text-destructive">
+              Your residences could not be loaded.{' '}
+              <button onClick={() => memberships.refetch()} className="min-h-11 underline">
+                Retry
+              </button>
+            </p>
+          )}
+          {carts.isPending ? (
+            <ListSkeleton />
+          ) : carts.error ? (
+            <div role="alert" className="space-y-3 rounded-xl border p-5">
+              <p>Could not load carts for your residences.</p>
+              <Button variant="outline" onClick={() => carts.refetch()}>
+                Retry
+              </Button>
+            </div>
+          ) : filtered.length ? (
+            <ul className="grid gap-4 lg:grid-cols-2">
+              {filtered.map((cart) => {
+                const timing = cartTiming(cart.status, cart.lock_at, now);
+                const count = cart.cart_items[0]?.count || 0;
+                return (
+                  <li key={cart.id} className="flex min-w-0 flex-col rounded-xl border bg-card p-5">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="flex items-center gap-1.5 font-semibold text-muted-foreground">
+                        <ShoppingBag className="size-4" />
+                        {cart.store_name || 'Grocery cart'}
+                      </span>
+                      <span
+                        data-status={timing.endsWith('left') ? 'open' : timing.toLowerCase()}
+                        className="cart-deadline flex items-center gap-1 rounded-md px-2 py-1 font-mono"
+                      >
+                        <Clock className="size-3.5" />
+                        {timing}
                       </span>
                     </div>
-                  )}
-
-                  {cart.pickup_instructions && (
-                    <CardDescription className="text-xs">
-                      {cart.pickup_instructions}
-                    </CardDescription>
-                  )}
-                </CardHeader>
-
-                <CardContent className="space-y-3 pt-0">
-                  {/* Free Delivery Goal Progress */}
-                  {Boolean(cart.target_amount && Number(cart.target_amount) > 0) && (() => {
-                    const target = Number(cart.target_amount);
-                    const total = Number(cart.total_estimated_amount || 0);
-                    const remaining = Math.max(0, target - total);
-                    const pct = Math.min(100, Math.round((total / target) * 100));
-
-                    return (
-                      <div className="p-2.5 rounded-xl bg-primary/5 border border-primary/20 space-y-1.5 text-xs">
-                        <div className="flex items-center justify-between text-[11px] font-semibold">
-                          <span className="flex items-center gap-1 text-foreground">
-                            <Zap className="w-3 h-3 text-amber-500 fill-amber-500" />
-                            <span>Free Delivery Goal</span>
-                          </span>
-                          {remaining === 0 ? (
-                            <span className="text-emerald-600 font-bold flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Unlocked!
-                            </span>
-                          ) : (
-                            <span className="text-amber-600 dark:text-amber-400 font-bold">
-                              ₹{remaining} more needed
-                            </span>
-                          )}
-                        </div>
-                        <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              remaining === 0 ? 'bg-emerald-500' : 'bg-primary'
-                            }`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <div className="flex justify-between text-[10px] text-muted-foreground">
-                          <span>Pooled: ₹{total}</span>
-                          <span>Target: ₹{target}</span>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  <div className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-muted/50 border border-border/50">
-                    <span className="flex items-center gap-1 text-muted-foreground">
-                      <Clock
-                        className={`w-3.5 h-3.5 ${
-                          isLockImminent ? 'text-amber-600 animate-pulse' : 'text-muted-foreground'
-                        }`}
+                    <h2 className="break-words text-xl font-semibold tracking-tight">
+                      {cart.title}
+                    </h2>
+                    <p className="mb-5 mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <MapPin className="size-3.5" />
+                      {cart.community?.name || 'Residence'}
+                    </p>
+                    <div className="mt-auto">
+                      <FreeDeliveryProgress
+                        total={cart.total_estimated_amount}
+                        target={cart.target_amount}
                       />
-                      <span>Lock: {formatDateTime(cart.lock_at)}</span>
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {itemsCount} {itemsCount === 1 ? 'item' : 'items'} pooled
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedCartForChat({ id: cart.id, title: cart.title })}
-                      className="gap-1.5 text-xs"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>Group Chat</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="default"
-                      onClick={() => setSelectedCartIdForItems(cart.id)}
-                      className="text-xs font-semibold"
-                    >
-                      View Items ({itemsCount})
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setChat({ id: cart.id, title: cart.title })}
+                      >
+                        <MessageSquare className="mr-2 size-4" />
+                        Chat
+                      </Button>
+                      <Button variant="outline" onClick={() => updateDetail(cart.id)}>
+                        View items ({count})
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="rounded-xl border bg-card px-6 py-12 text-center">
+              <ShoppingBag className="mx-auto mb-4 size-7 text-muted-foreground" />
+              <h2 className="text-xl font-semibold">
+                {section === 'Past'
+                  ? 'No past carts'
+                  : section === 'Open'
+                    ? 'No open carts'
+                    : 'No carts yet'}
+              </h2>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                {memberships.data?.length
+                  ? 'Carts from your residences appear here.'
+                  : 'Join your residence to pool groceries with your neighbors.'}
+              </p>
+              {memberships.data?.length ? (
+                <Button variant="outline" className="mt-4" onClick={() => setCreate(true)}>
+                  Start a cart
+                </Button>
+              ) : (
+                <Button variant="outline" className="mt-4" asChild>
+                  <Link to="/communities">Browse residences</Link>
+                </Button>
+              )}
+            </div>
+          )}
+          <p className="mt-6 text-xs text-muted-foreground">
+            One neighbor orders. Everyone settles their share directly by UPI or cash.
+          </p>
+          <CreateCartModal
+            isOpen={create}
+            onClose={() => setCreate(false)}
+            userCommunities={memberships.data || []}
+            onCartCreated={(id) => {
+              void cache.invalidateQueries({ queryKey: ['group_carts'] });
+              void cache.invalidateQueries({ queryKey: ['residence-feed'] });
+              setSection('Open');
+              updateDetail(id);
+            }}
+          />
+          <CartItemsModal isOpen={Boolean(cartId)} cartId={cartId} onClose={() => updateDetail()} />
+          <CartChatModal
+            isOpen={Boolean(chat)}
+            cartId={chat?.id || null}
+            cartTitle={chat?.title}
+            onClose={() => setChat(null)}
+          />
+        </>
       )}
-
-      {/* Empty State */}
-      {isAuthenticated && !isLoading && !error && carts.length === 0 && (
-        <EmptyState
-          icon={<ShoppingCart className="w-6 h-6" />}
-          title="No active grocery carts"
-          description="There are currently no open grocery carts in your residential communities. Start a cart to order together with your neighbors!"
-          actionLabel="Start Group Cart"
-          onAction={handleStartCartClick}
-        />
-      )}
-
-      {/* Create Cart Modal */}
-      <CreateCartModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onCartCreated={() => {
-          queryClient.invalidateQueries({ queryKey: ['group_carts'] });
-        }}
-        userCommunities={userCommunities}
-      />
-
-      {/* Items Modal */}
-      <CartItemsModal
-        cartId={selectedCartIdForItems}
-        isOpen={Boolean(selectedCartIdForItems)}
-        onClose={() => setSelectedCartIdForItems(null)}
-      />
-
-      {/* Chat Modal */}
-      <CartChatModal
-        cartId={selectedCartForChat?.id || null}
-        cartTitle={selectedCartForChat?.title}
-        isOpen={Boolean(selectedCartForChat)}
-        onClose={() => setSelectedCartForChat(null)}
-      />
     </PageContainer>
   );
-};
+}
+
+function ListSkeleton() {
+  return (
+    <div role="status" className="space-y-3">
+      <span className="sr-only">Loading group carts</span>
+      {[0, 1].map((i) => (
+        <div key={i} className="space-y-3 rounded-xl border bg-card p-5">
+          <div className="h-3 w-24 rounded bg-muted" />
+          <div className="h-5 w-1/2 rounded bg-muted" />
+          <div className="h-2 w-full rounded bg-muted" />
+        </div>
+      ))}
+    </div>
+  );
+}

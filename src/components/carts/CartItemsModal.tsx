@@ -1,501 +1,321 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Clock, MapPin, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import { supabase } from '@/services/supabase';
 import { useAuth } from '@/hooks/useAuth';
-import { formatCurrency, formatDateTime } from '@/utils/formatters';
-import {
-  Plus,
-  Trash2,
-  Clock,
-  Store,
-  Lock,
-  CheckCircle2,
-  Loader2,
-  Package,
-  Zap,
-} from 'lucide-react';
+import { supabase } from '@/services/supabase';
+import { formatDateTime } from '@/utils/formatters';
+import { cartMoney, FreeDeliveryProgress } from './FreeDeliveryProgress';
+import { cartError, cartTiming, joinCart, useCartClock } from './cartUtils';
 
-interface CartItemsModalProps {
+interface Props {
   cartId: string | null;
   isOpen: boolean;
   onClose: () => void;
 }
+type Edit =
+  | { type: 'add' }
+  | { type: 'remove'; itemId: string }
+  | { type: 'advance'; status: 'locked' | 'ordered' | 'completed' };
 
-export const CartItemsModal: React.FC<CartItemsModalProps> = ({
-  cartId,
-  isOpen,
-  onClose,
-}) => {
+export function CartItemsModal({ cartId, isOpen, onClose }: Props) {
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      {isOpen && cartId && <CartDetails key={cartId} id={cartId} />}
+    </Dialog>
+  );
+}
+
+function CartDetails({ id }: { id: string }) {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
-
-  const [itemName, setItemName] = useState('');
-  const [quantity, setQuantity] = useState<number>(1);
-  const [priceEstimate, setPriceEstimate] = useState<string>('');
+  const client = useQueryClient();
+  const [name, setName] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const [price, setPrice] = useState('');
   const [notes, setNotes] = useState('');
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  // Fetch cart details including target_amount and host_initial_amount
-  const { data: cart } = useQuery({
-    queryKey: ['group_cart_detail', cartId],
-    enabled: Boolean(cartId) && isOpen,
+  const now = useCartClock();
+  const userId = user?.id;
+  const {
+    data: cart,
+    error,
+    isPending,
+    refetch,
+  } = useQuery({
+    queryKey: ['group_cart_detail', id, userId],
+    enabled: Boolean(userId),
     queryFn: async () => {
-      if (!cartId) return null;
       const { data, error } = await supabase
         .from('group_carts')
-        .select(`
-          id,
-          title,
-          store_name,
-          status,
-          lock_at,
-          pickup_instructions,
-          created_by_user_id,
-          total_estimated_amount,
-          host_initial_amount,
-          target_amount,
-          community:communities(name)
-        `)
-        .eq('id', cartId)
+        .select(
+          'id,title,store_name,lock_at,status,pickup_instructions,target_amount,total_estimated_amount,created_by_user_id, cart_items(id,item_name,quantity,unit_price_estimate,notes,added_by_user_id,created_at,added_by:profiles!added_by_user_id(username))'
+        )
+        .eq('id', id)
+        .order('created_at', { referencedTable: 'cart_items' })
         .single();
-
       if (error) throw error;
       return data;
     },
+    refetchInterval: 20000,
   });
 
-  // Fetch items in this cart
-  const { data: items = [], isLoading: isItemsLoading } = useQuery({
-    queryKey: ['cart_items', cartId],
-    enabled: Boolean(cartId) && isOpen,
-    queryFn: async () => {
-      if (!cartId) return [];
-      const { data, error } = await supabase
-        .from('cart_items')
-        .select(`
-          id,
-          item_name,
-          quantity,
-          unit_price_estimate,
-          notes,
-          is_fulfilled,
-          added_by_user_id,
-          added_by:profiles!added_by_user_id(full_name, username)
-        `)
-        .eq('cart_id', cartId)
-        .order('created_at', { ascending: true });
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase
+      .channel('cart-detail-' + id)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'group_carts', filter: 'id=eq.' + id },
+        () => {
+          void client.invalidateQueries({ queryKey: ['group_cart_detail', id] });
+        }
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [id, userId, client]);
 
-      if (error) throw error;
-      return data || [];
-    },
-  });
-
-  // Add Item Mutation (safe upsert on participant + insert item without revoked is_fulfilled)
-  const addItemMutation = useMutation({
-    mutationFn: async () => {
-      setActionError(null);
-      if (!user || !cartId) return;
-
-      // 1. Ensure user is marked as participant safely without throwing on duplicates
-      await supabase
-        .from('cart_participants')
-        .upsert(
-          { cart_id: cartId, user_id: user.id },
-          { onConflict: 'cart_id,user_id', ignoreDuplicates: true }
-        );
-
-      // 2. Insert cart item (DO NOT supply is_fulfilled: database defaults to false)
-      const unitPrice = priceEstimate ? parseFloat(priceEstimate) : null;
-      const { error: insertError } = await supabase.from('cart_items').insert({
-        cart_id: cartId,
-        added_by_user_id: user.id,
-        item_name: itemName.trim(),
-        quantity: Math.max(1, quantity),
-        unit_price_estimate: unitPrice,
-        notes: notes.trim() || null,
-      });
-
-      if (insertError) {
-        throw insertError;
+  const edit = useMutation({
+    mutationFn: async (action: Edit) => {
+      if (!userId || !cart) throw new Error('Sign in and reopen the cart.');
+      if (action.type === 'add') {
+        if (!name.trim()) throw new Error('Enter an item name.');
+        await joinCart(id, userId);
+        const { error } = await supabase.from('cart_items').insert({
+          added_by_user_id: userId,
+          cart_id: id,
+          item_name: name.trim(),
+          quantity: Number(quantity),
+          unit_price_estimate: price === '' ? null : Number(price),
+          notes: notes.trim() || null,
+        });
+        if (error) throw error;
+      } else if (action.type === 'remove') {
+        const { error } = await supabase
+          .from('cart_items')
+          .delete()
+          .eq('id', action.itemId)
+          .eq('cart_id', id)
+          .select('id')
+          .single();
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('group_carts')
+          .update({ status: action.status })
+          .eq('id', id)
+          .eq('status', cart.status)
+          .eq('created_by_user_id', userId)
+          .select('id')
+          .single();
+        if (error) throw error;
       }
     },
-    onSuccess: () => {
-      setItemName('');
-      setQuantity(1);
-      setPriceEstimate('');
-      setNotes('');
-      queryClient.invalidateQueries({ queryKey: ['cart_items', cartId] });
-      queryClient.invalidateQueries({ queryKey: ['group_cart_detail', cartId] });
-      queryClient.invalidateQueries({ queryKey: ['group_carts'] });
+    onSuccess: (_result, action) => {
+      if (action.type === 'add') {
+        setName('');
+        setQuantity('1');
+        setPrice('');
+        setNotes('');
+      }
+      void client.invalidateQueries({ queryKey: ['group_cart_detail', id] });
+      void client.invalidateQueries({ queryKey: ['group_carts'] });
+      void client.invalidateQueries({ queryKey: ['residence-feed'] });
     },
-    onError: (err: unknown) => {
-      const errObj = err as { message?: string; details?: string };
-      const msg = errObj?.message || errObj?.details || 'Failed to add item';
-      console.error('[AddItem Error]:', err);
-      setActionError(msg);
-    },
-  });
-
-  // Delete Item Mutation (owner only)
-  const deleteItemMutation = useMutation({
-    mutationFn: async (itemId: string) => {
-      setActionError(null);
-      const { error } = await supabase.from('cart_items').delete().eq('id', itemId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cart_items', cartId] });
-      queryClient.invalidateQueries({ queryKey: ['group_cart_detail', cartId] });
-      queryClient.invalidateQueries({ queryKey: ['group_carts'] });
-    },
-    onError: (err: unknown) => {
-      const errObj = err as { message?: string; details?: string };
-      const msg = errObj?.message || errObj?.details || 'Failed to remove item';
-      setActionError(msg);
+    onError: () => {
+      void refetch();
     },
   });
+  const editable = cart?.status === 'open' && Date.parse(cart.lock_at) > now;
+  const isHost = Boolean(cart && userId === cart.created_by_user_id);
+  const nextStep =
+    cart?.status === 'open' && editable
+      ? ({ status: 'locked', label: 'Lock cart' } as const)
+      : cart?.status === 'locked' || cart?.status === 'open'
+        ? ({ status: 'ordered', label: 'Mark ordered' } as const)
+        : cart?.status === 'ordered'
+          ? ({ status: 'completed', label: 'Mark delivered' } as const)
+          : null;
 
-  // Host Action: Update status (lock, order, complete)
-  const updateStatusMutation = useMutation({
-    mutationFn: async (newStatus: 'locked' | 'ordered' | 'completed') => {
-      setActionError(null);
-      if (!cartId) return;
-      const { error } = await supabase
-        .from('group_carts')
-        .update({ status: newStatus })
-        .eq('id', cartId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group_cart_detail', cartId] });
-      queryClient.invalidateQueries({ queryKey: ['group_carts'] });
-    },
-    onError: (err: unknown) => {
-      const errObj = err as { message?: string; details?: string };
-      const msg = errObj?.message || errObj?.details || 'Failed to update status';
-      setActionError(msg);
-    },
-  });
-
-  const isHost = Boolean(user?.id && cart?.created_by_user_id === user.id);
-  const isLocked = Boolean(
-    cart && (cart.status !== 'open' || new Date(cart.lock_at).getTime() <= Date.now())
-  );
-
-  // Free delivery & pooled calculations
-  const hostAmount = Number(cart?.host_initial_amount || 0);
-  const itemsSum = items.reduce((sum, item) => {
-    const price = item.unit_price_estimate ? Number(item.unit_price_estimate) : 0;
-    return sum + price * item.quantity;
-  }, 0);
-  // When items are loaded in cart_items, itemsSum already includes the host's items.
-  // Fall back to hostAmount only if items have not loaded or list is empty.
-  const grandTotal = items.length > 0 ? itemsSum : hostAmount;
-
-  const targetGoal = cart?.target_amount ? Number(cart.target_amount) : null;
-  const remainingForFree = targetGoal ? Math.max(0, targetGoal - grandTotal) : 0;
-  const progressPercent = targetGoal ? Math.min(100, Math.round((grandTotal / targetGoal) * 100)) : 0;
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!edit.isPending) edit.mutate({ type: 'add' });
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg p-6 sm:rounded-2xl max-h-[92vh] flex flex-col">
-        <DialogHeader className="space-y-1 pb-3 border-b border-border/60">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <DialogTitle className="text-xl font-bold">
-                  {cart?.title || 'Group Cart'}
-                </DialogTitle>
-                {cart && <StatusBadge status={cart.status} />}
-              </div>
-              <DialogDescription className="text-xs flex flex-wrap items-center gap-2 mt-1 text-muted-foreground">
-                {cart?.store_name && (
-                  <span className="flex items-center gap-1 font-semibold text-foreground">
-                    <Store className="w-3.5 h-3.5 text-primary" />
-                    {cart.store_name}
-                  </span>
-                )}
-                {cart?.lock_at && (
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-amber-500" />
-                    Locks: {formatDateTime(cart.lock_at)}
-                  </span>
-                )}
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        {/* Free Delivery Tracker Card */}
-        {targetGoal && targetGoal > 0 && (
-          <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/20 space-y-2 mt-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold flex items-center gap-1.5 text-foreground">
-                <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
-                <span>Free Delivery Progress</span>
-              </span>
-              {remainingForFree === 0 ? (
-                <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Unlocked! (₹0 Delivery)
-                </span>
-              ) : (
-                <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
-                  ₹{remainingForFree} remaining
-                </span>
-              )}
-            </div>
-
-            <div className="w-full bg-muted rounded-full h-2.5 overflow-hidden">
-              <div
-                className={`h-full transition-all duration-300 rounded-full ${
-                  remainingForFree === 0 ? 'bg-emerald-500' : 'bg-primary'
-                }`}
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-
-            <div className="flex justify-between items-center text-[11px] text-muted-foreground font-medium">
-              <span>Host: {formatCurrency(hostAmount)}</span>
-              <span className="font-bold text-foreground">
-                Pooled Total: {formatCurrency(grandTotal)} / {formatCurrency(targetGoal)}
-              </span>
-              <span>Goal: {formatCurrency(targetGoal)}</span>
-            </div>
-          </div>
-        )}
-
-        {actionError && (
-          <div className="p-2.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium flex items-center justify-between">
-            <span>{actionError}</span>
-            <button onClick={() => setActionError(null)} className="font-bold px-1">
-              ×
-            </button>
-          </div>
-        )}
-
-        {/* Scrollable Item List */}
-        <div className="flex-1 overflow-y-auto py-2 space-y-2.5 pr-1">
-          {isItemsLoading ? (
-            <div className="py-12 flex justify-center text-muted-foreground">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          ) : items.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground space-y-2">
-              <Package className="w-10 h-10 mx-auto text-muted-foreground/40" />
-              <p className="text-xs font-medium">No items pooled yet by neighbors.</p>
-              {!isLocked && (
-                <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
-                  Add your chips, biscuits, drinks, or toiletries below to pool them into this order!
+    <DialogContent className="flex max-h-[85dvh] max-w-lg flex-col overflow-auto bg-card p-5">
+      <DialogHeader className="pr-10 text-left">
+        <DialogTitle>{cart?.title || 'Cart details'}</DialogTitle>
+        <DialogDescription>
+          {cart
+            ? [cart.store_name, cartTiming(cart.status, cart.lock_at, now)]
+                .filter(Boolean)
+                .join(' · ')
+            : 'Items and pickup details for your order.'}
+        </DialogDescription>
+      </DialogHeader>
+      {error ? (
+        <div role="alert" className="space-y-2 text-sm">
+          <p>This cart could not be opened. Check your residence membership or try again.</p>
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : isPending ? (
+        <p role="status" className="p-4 text-sm text-muted-foreground">
+          Loading items…
+        </p>
+      ) : (
+        cart && (
+          <>
+            <FreeDeliveryProgress total={cart.total_estimated_amount} target={cart.target_amount} />
+            <div className="space-y-1.5 border-y py-3 text-xs text-muted-foreground">
+              <p className="flex items-center gap-2">
+                <Clock className="size-4 shrink-0" />
+                Item deadline · {formatDateTime(cart.lock_at)}
+              </p>
+              {cart.pickup_instructions && (
+                <p className="flex items-center gap-2">
+                  <MapPin className="size-4 shrink-0" />
+                  {cart.pickup_instructions}
                 </p>
               )}
             </div>
-          ) : (
-            <div className="space-y-2">
-              {items.map((item) => {
-                const isMine = user?.id === item.added_by_user_id;
-                const addedByHandle =
-                  item.added_by &&
-                  typeof item.added_by === 'object' &&
-                  'username' in item.added_by &&
-                  item.added_by.username
-                    ? `@${(item.added_by as { username: string }).username.replace(/^@/, '')}`
-                    : '@resident';
-
-                return (
-                  <div
-                    key={item.id}
-                    className="p-3 rounded-xl border border-border/70 bg-card hover:bg-muted/30 transition-all flex items-center justify-between gap-3 text-xs"
-                  >
-                    <div className="space-y-0.5 flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-foreground truncate">{item.item_name}</span>
-                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 font-semibold">
-                          ×{item.quantity}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                        <span className="font-mono">{isMine ? 'You' : addedByHandle}</span>
-                        {item.notes && <span className="italic truncate">({item.notes})</span>}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {item.unit_price_estimate ? (
-                        <span className="font-semibold text-foreground">
-                          {formatCurrency(Number(item.unit_price_estimate) * item.quantity)}
+            {isHost && nextStep && (
+              <div className="flex items-center justify-between border-t pt-3">
+                <span className="text-xs text-muted-foreground">Host controls</span>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    if (
+                      nextStep.status !== 'locked' ||
+                      window.confirm(
+                        'Stop accepting items for “' +
+                          cart.title +
+                          '”? Residents will no longer be able to add or edit items.'
+                      )
+                    )
+                      edit.mutate({ type: 'advance', status: nextStep.status });
+                  }}
+                  disabled={edit.isPending}
+                >
+                  {nextStep.label}
+                </Button>
+              </div>
+            )}
+            <section aria-label="Cart items">
+              <h3 className="text-sm font-semibold">
+                Items{' '}
+                <span className="font-mono text-muted-foreground">{cart.cart_items.length}</span>
+              </h3>
+              {cart.cart_items.length === 0 && (
+                <p className="py-3 text-sm text-muted-foreground">The item list is empty.</p>
+              )}
+              <ul className="divide-y">
+                {cart.cart_items.map((item) => (
+                  <li key={item.id} className="flex items-center gap-2 py-2.5">
+                    <span className="rounded-md bg-muted px-1.5 py-1 font-mono text-xs tabular-nums">
+                      {item.quantity}×
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-semibold">{item.item_name}</p>
+                      <p className="break-words text-xs text-muted-foreground">
+                        <span className="font-mono">
+                          @{item.added_by?.username?.replace(/^@/, '') || 'resident'}
                         </span>
-                      ) : (
-                        <span className="text-muted-foreground text-[11px]">—</span>
-                      )}
-
-                      {isMine && !isLocked && (
-                        <button
-                          onClick={() => deleteItemMutation.mutate(item.id)}
-                          disabled={deleteItemMutation.isPending}
-                          className="text-muted-foreground hover:text-destructive p-1 rounded-md transition-colors"
-                          title="Remove item"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                        {item.notes && ' · ' + item.notes}
+                      </p>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Total Estimate Breakdown */}
-        <div className="p-3 rounded-xl bg-muted/40 border border-border/70 text-xs space-y-1">
-          {hostAmount > 0 && (
-            <div className="flex justify-between text-muted-foreground text-[11px]">
-              <span>Host Initial Order:</span>
-              <span>{formatCurrency(hostAmount)}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-muted-foreground text-[11px]">
-            <span>Neighbors Pooled Items ({items.length}):</span>
-            <span>{formatCurrency(itemsSum)}</span>
-          </div>
-          <div className="flex justify-between font-bold text-foreground pt-1 border-t border-border/60">
-            <span>Grand Total:</span>
-            <span className="text-sm">{formatCurrency(grandTotal)}</span>
-          </div>
-        </div>
-
-        {/* Add Item Form (Only if cart is open) */}
-        {!isLocked ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (itemName.trim()) addItemMutation.mutate();
-            }}
-            className="pt-2.5 border-t border-border/70 space-y-2"
-          >
-            <div className="grid grid-cols-12 gap-2">
-              <div className="col-span-6">
+                    <span className="font-mono text-sm tabular-nums">
+                      {item.unit_price_estimate !== null
+                        ? cartMoney(item.quantity * item.unit_price_estimate)
+                        : '—'}
+                    </span>
+                    {editable && (item.added_by_user_id === userId || isHost) && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={'Remove ' + item.item_name}
+                        disabled={edit.isPending}
+                        onClick={() => edit.mutate({ type: 'remove', itemId: item.id })}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            {edit.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {cartError(edit.error, 'The cart could not be updated. Try again.')}
+              </p>
+            )}
+            {editable && (
+              <form onSubmit={submit} className="space-y-3 border-t pt-4">
+                <h3 className="text-sm font-semibold">Add an item</h3>
+                <label className="block space-y-1 text-xs">
+                  Item name
+                  <Input
+                    required
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Milk, 500 ml"
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1 text-xs">
+                    Quantity
+                    <Input
+                      type="number"
+                      required
+                      min="1"
+                      max="99"
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    Estimated ₹ each
+                    <Input
+                      type="number"
+                      min="0"
+                      max="999999"
+                      step="0.01"
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                    />
+                  </label>
+                </div>
                 <Input
-                  placeholder="Item name (e.g. chips, milk)"
-                  value={itemName}
-                  onChange={(e) => setItemName(e.target.value)}
-                  className="h-9 text-xs"
-                  required
+                  aria-label="Item note"
+                  maxLength={400}
+                  placeholder="Brand or substitution (optional)"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
                 />
-              </div>
-              <div className="col-span-2">
-                <Input
-                  type="number"
-                  min="1"
-                  max="99"
-                  placeholder="Qty"
-                  value={quantity}
-                  onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
-                  className="h-9 text-xs text-center"
-                  required
-                />
-              </div>
-              <div className="col-span-4">
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  placeholder="Est. ₹ (e.g. 35)"
-                  value={priceEstimate}
-                  onChange={(e) => setPriceEstimate(e.target.value)}
-                  className="h-9 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <Input
-                placeholder="Item notes / flavor (optional)"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="h-8 text-[11px] flex-1"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={addItemMutation.isPending || !itemName.trim()}
-                className="h-8 text-xs font-semibold gap-1 shrink-0"
-              >
-                {addItemMutation.isPending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <>
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Item</span>
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2">
-            <Lock className="w-4 h-4 shrink-0 text-amber-600" />
-            <span>This cart is locked. No new items can be added while the host places the order.</span>
-          </div>
-        )}
-
-        {/* Host Control Actions */}
-        {isHost && (
-          <div className="pt-2.5 border-t border-border/70 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-muted-foreground">Host Actions:</span>
-            <div className="flex items-center gap-1.5">
-              {cart?.status === 'open' && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => updateStatusMutation.mutate('locked')}
-                  disabled={updateStatusMutation.isPending}
-                  className="h-7 text-xs font-semibold gap-1 text-amber-600"
-                >
-                  <Lock className="w-3 h-3" />
-                  <span>Lock Cart Now</span>
+                <Button disabled={edit.isPending} type="submit" className="w-full">
+                  Add item
                 </Button>
-              )}
-              {cart?.status === 'locked' && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => updateStatusMutation.mutate('ordered')}
-                  disabled={updateStatusMutation.isPending}
-                  className="h-7 text-xs font-semibold gap-1 text-indigo-600"
-                >
-                  <Store className="w-3 h-3" />
-                  <span>Mark Placed</span>
-                </Button>
-              )}
-              {cart?.status === 'ordered' && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => updateStatusMutation.mutate('completed')}
-                  disabled={updateStatusMutation.isPending}
-                  className="h-7 text-xs font-semibold gap-1 text-emerald-600"
-                >
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>Mark Completed</span>
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+              </form>
+            )}
+          </>
+        )
+      )}
+    </DialogContent>
   );
-};
+}

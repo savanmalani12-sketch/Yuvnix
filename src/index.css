@@ -1,4 +1,10 @@
-@import 'leaflet/dist/leaflet.css';
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+}
 
 @tailwind base;
 @tailwind components;
@@ -6,84 +12,78 @@
 
 @layer base {
   :root {
-    /* Base theme: Indigo-600 / Violet restrained accent */
-    --background: 220 20% 99%;
-    --foreground: 224 71% 10%;
-
+    color-scheme: light;
+    --background: 0 0% 98%;
+    --foreground: 226 25% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 224 71% 10%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 224 71% 10%;
-
-    /* Indigo Primary */
-    --primary: 243 75% 59%;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: 243.4 75.4% 58.6%;
     --primary-foreground: 0 0% 100%;
-
-    /* Slate secondary */
     --secondary: 220 14% 96%;
-    --secondary-foreground: 224 71% 12%;
-
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
-
-    /* Restrained Violet Accent */
-    --accent: 262 83% 96%;
-    --accent-foreground: 262 83% 45%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 243 75% 59%;
-
-    --radius: 0.875rem;
+    --secondary-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --muted-foreground: 222 10% 38%;
+    --accent: 239 90% 96%;
+    --accent-foreground: 244 61% 46%;
+    --destructive: 345 82% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 227 12% 85%;
+    --input: 226 13% 77%;
+    --ring: var(--primary);
+    --radius: .75rem;
   }
-
   .dark {
-    --background: 224 71% 4%;
-    --foreground: 210 20% 98%;
-
-    --card: 224 71% 7%;
-    --card-foreground: 210 20% 98%;
-
-    --popover: 224 71% 7%;
-    --popover-foreground: 210 20% 98%;
-
-    --primary: 243 85% 65%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 215 28% 17%;
-    --secondary-foreground: 210 20% 98%;
-
-    --muted: 215 28% 17%;
-    --muted-foreground: 218 11% 65%;
-
-    --accent: 262 83% 18%;
-    --accent-foreground: 262 83% 85%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 20% 98%;
-
-    --border: 215 28% 17%;
-    --input: 215 28% 17%;
-    --ring: 243 85% 65%;
+    color-scheme: dark;
+    --background: 222 33% 6%;
+    --foreground: 216 15% 94%;
+    --card: 221 22% 10%;
+    --primary: 240 90% 78%;
+    --primary-foreground: 233 48% 14%;
+    --accent: 233 33% 19%;
+    --accent-foreground: 238 97% 84%;
+    --secondary: 220 18% 15%;
+    --muted-foreground: 216 12% 71%;
+    --border: 220 14% 25%;
+    --input: 220 13% 40%;
+    --destructive: 350 94% 74%;
+    --destructive-foreground: 233 48% 14%;
   }
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
+  * { @apply border-border; }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
     -webkit-tap-highlight-color: transparent;
   }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+  .lucide { stroke-width: 1.75; flex-shrink: 0; }
+  html { scroll-padding-top: 5rem; }
+  body { caret-color: hsl(var(--primary)); }
+  .font-mono { font-variant-numeric: tabular-nums; }
+  @media (max-width: 767px) { button, [role="button"] { min-height: 44px; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
 }
-
-/* Custom utility classes */
+@layer components {
+  .shell-width { @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12; }
+  .icon-control { @apply inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground; }
+  .home-link { @apply inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline; }
+}
+@layer components {
+  .preview-card { @apply flex min-w-0 flex-col rounded-xl border bg-card p-5 lg:p-6; }
+  .cart-deadline { @apply bg-muted text-muted-foreground; }
+  .cart-deadline[data-status="open"] { @apply bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200; }
+  .cart-deadline[data-status="locked"], .cart-deadline[data-status="cancelled"] { @apply bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200; }
+  .cart-deadline[data-status="delivered"] { @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200; }
+  .preview-meta { @apply flex items-center justify-between gap-2 text-xs text-muted-foreground; }
+  .flair { @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold; }
+  .flair svg { width: 14px; height: 14px; }
+  .preview-card h3 { @apply mt-5 text-[19px] font-bold tracking-tight; }
+  .preview-card > p { @apply mt-1 text-sm leading-relaxed text-muted-foreground; }
+  .preview-link { @apply mt-auto flex min-h-11 items-end justify-between pt-6 text-sm font-semibold text-primary hover:underline; }
+}
 @layer utilities {
   .safe-area-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0px);

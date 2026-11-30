@@ -1,213 +1,248 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useChatHistory } from '@/hooks/useChatHistory';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Send } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { supabase } from '@/services/supabase';
 import { useAuth } from '@/hooks/useAuth';
-import { MessageSquare, Send, Loader2, Users } from 'lucide-react';
+import { supabase } from '@/services/supabase';
+import { cartError, joinCart } from './cartUtils';
 
-interface CartChatModalProps {
+interface Props {
   cartId: string | null;
   cartTitle?: string;
   isOpen: boolean;
   onClose: () => void;
 }
+export function CartChatModal({ cartId, cartTitle, isOpen, onClose }: Props) {
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      {isOpen && cartId && <CartChat key={cartId} id={cartId} title={cartTitle || 'Cart chat'} />}
+    </Dialog>
+  );
+}
 
-export const CartChatModal: React.FC<CartChatModalProps> = ({
-  cartId,
-  cartTitle = 'Group Cart Chat',
-  isOpen,
-  onClose,
-}) => {
-  const { user, profile } = useAuth();
-  const queryClient = useQueryClient();
-  const [messageText, setMessageText] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  // Fetch messages
-  const { data: messages = [], isLoading } = useQuery({
-    queryKey: ['cart_messages', cartId],
-    enabled: Boolean(cartId) && isOpen,
+function CartChat({ id, title }: { id: string; title: string }) {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const cache = useQueryClient();
+  const [draft, setDraft] = useState('');
+  const membership = useQuery({
+    queryKey: ['cart_chat_membership', id, userId],
+    enabled: Boolean(userId),
     queryFn: async () => {
-      if (!cartId) return [];
       const { data, error } = await supabase
-        .from('cart_messages')
-        .select(`
-          id,
-          cart_id,
-          sender_id,
-          message_text,
-          created_at,
-          sender:profiles!sender_id(full_name, username, avatar_url)
-        `)
-        .eq('cart_id', cartId)
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-      return data || [];
-    },
-    refetchInterval: isOpen ? 3000 : false, // Poll every 3s when chat is open
-  });
-
-  // Auto-scroll to bottom
-  useEffect(() => {
-    if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, isOpen]);
-
-  // Send message mutation
-  const sendMutation = useMutation({
-    mutationFn: async () => {
-      if (!user || !cartId || !messageText.trim()) return;
-
-      // Ensure user is participant without throwing duplicate conflict
-      await supabase
         .from('cart_participants')
-        .upsert(
-          { cart_id: cartId, user_id: user.id },
-          { onConflict: 'cart_id,user_id', ignoreDuplicates: true }
+        .select('id')
+        .eq('cart_id', id)
+        .eq('user_id', userId!)
+        .maybeSingle();
+      if (error) throw error;
+      return Boolean(data);
+    },
+  });
+  const join = useMutation({
+    mutationFn: async () => {
+      if (!userId) throw new Error('Sign in to join this cart.');
+      await joinCart(id, userId);
+    },
+    onSuccess: () => cache.invalidateQueries({ queryKey: ['cart_chat_membership', id, userId] }),
+  });
+  const thread = useChatHistory(
+    ['cart_messages', id, userId],
+    membership.data === true,
+    20000,
+    async (before, limit) => {
+      let request = supabase
+        .from('cart_messages')
+        .select('id,sender_id,message_text,created_at,sender:profiles!sender_id(username)')
+        .eq('cart_id', id);
+      if (before)
+        request = request.or(
+          'created_at.lt.' +
+            before.created_at +
+            ',and(created_at.eq.' +
+            before.created_at +
+            ',id.lt.' +
+            before.id +
+            ')'
         );
-
-      const { error } = await supabase.from('cart_messages').insert({
-        cart_id: cartId,
-        sender_id: user.id,
-        message_text: messageText.trim(),
+      const { data, error } = await request
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data;
+    }
+  );
+  useEffect(() => {
+    if (!membership.data) return;
+    const refresh = () => {
+      void cache.invalidateQueries({ queryKey: ['cart_messages', id, userId] });
+    };
+    const channel = supabase
+      .channel('cart-chat-' + id)
+      .on(
+        'postgres_changes',
+        { schema: 'public', table: 'cart_messages', event: 'INSERT', filter: 'cart_id=eq.' + id },
+        refresh
+      )
+      .subscribe((state) => {
+        if (state === 'SUBSCRIBED') refresh();
       });
-
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [cache, membership.data, id, userId]);
+  const send = useMutation({
+    mutationFn: async (body: string) => {
+      if (!userId) throw new Error('Sign in to send your message.');
+      const { error } = await supabase
+        .from('cart_messages')
+        .insert({ cart_id: id, sender_id: userId, message_text: body });
       if (error) throw error;
     },
     onSuccess: () => {
-      setMessageText('');
-      queryClient.invalidateQueries({ queryKey: ['cart_messages', cartId] });
+      setDraft('');
+      thread.follow.current = true;
+      void cache.invalidateQueries({ queryKey: ['cart_messages', id, userId] });
     },
   });
-
-  const handleSend = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (messageText.trim()) {
-      sendMutation.mutate();
-    }
-  };
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (draft.trim() && !send.isPending) send.mutate(draft.trim());
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md p-4 sm:p-6 sm:rounded-2xl h-[min(550px,85dvh)] flex flex-col overflow-hidden">
-        <DialogHeader className="space-y-1 pb-3 border-b border-border/60">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 flex items-center justify-center">
-              <MessageSquare className="w-4 h-4" />
-            </div>
-            <div>
-              <DialogTitle className="text-base font-bold truncate">{cartTitle}</DialogTitle>
-              <DialogDescription className="text-[11px] flex items-center gap-1">
-                <Users className="w-3 h-3 text-muted-foreground" />
-                <span>Private chat for joined neighbors</span>
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        {/* Message Thread */}
-        <div className="flex-1 overflow-y-auto py-3 space-y-3 pr-1 text-xs">
-          {isLoading ? (
-            <div className="py-12 flex justify-center text-muted-foreground">
-              <Loader2 className="w-5 h-5 animate-spin text-primary" />
-            </div>
-          ) : messages.length === 0 ? (
-            <div className="py-16 text-center text-muted-foreground space-y-1">
-              <p className="font-semibold text-foreground">No messages yet</p>
-              <p className="text-[11px]">
-                Say hello, ask neighbors if they need anything added, or coordinate the gate meetup!
-              </p>
-            </div>
-          ) : (
-            messages.map((msg) => {
-              const isMine = user?.id === msg.sender_id;
-              const sender =
-                msg.sender && typeof msg.sender === 'object'
-                  ? (msg.sender as { username?: string; avatar_url?: string })
-                  : {};
-              const senderHandle = sender.username ? `@${sender.username.replace(/^@/, '')}` : '@resident';
-              const myHandle = profile?.username ? `@${profile.username.replace(/^@/, '')}` : '@you';
-              const displayHandle = isMine ? myHandle : senderHandle;
-
-              const timeStr = new Date(msg.created_at).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex items-start gap-2 ${isMine ? 'flex-row-reverse' : 'flex-row'}`}
-                >
-                  {!isMine && (
-                    <Avatar className="w-6 h-6 shrink-0 mt-0.5">
-                      <AvatarImage src={sender.avatar_url} />
-                      <AvatarFallback className="text-[9px] bg-muted font-mono font-bold">
-                        {sender.username ? sender.username.slice(0, 2).toUpperCase() : '@'}
-                      </AvatarFallback>
-                    </Avatar>
-                  )}
-
-                  <div className={`space-y-0.5 max-w-[80%] ${isMine ? 'text-right' : 'text-left'}`}>
-                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground px-1">
-                      <span className="font-semibold text-foreground/80 font-mono">
-                        {displayHandle}
-                      </span>
-                      <span>•</span>
-                      <span>{timeStr}</span>
-                    </div>
-
-                    <div
-                      className={`p-2.5 rounded-2xl leading-relaxed text-xs break-words ${
-                        isMine
-                          ? 'bg-primary text-primary-foreground rounded-tr-sm'
-                          : 'bg-muted/80 text-foreground rounded-tl-sm border border-border/60'
-                      }`}
-                    >
-                      {msg.message_text}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        {/* Message Input */}
-        <form onSubmit={handleSend} className="pt-2 border-t border-border/60 flex items-center gap-2">
-          <Input
-            placeholder="Type a message to the group..."
-            value={messageText}
-            onChange={(e) => setMessageText(e.target.value)}
-            disabled={sendMutation.isPending}
-            className="h-10 text-xs flex-1"
-          />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={sendMutation.isPending || !messageText.trim()}
-            className="h-10 px-3 font-semibold gap-1 shrink-0"
-          >
-            {sendMutation.isPending ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Send className="w-3.5 h-3.5" />
-            )}
+    <DialogContent className="flex h-[min(560px,85dvh)] max-w-lg flex-col gap-0 bg-card p-0">
+      <DialogHeader className="border-b p-5 pr-14 text-left">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>Pickup chat · Cart participants only</DialogDescription>
+      </DialogHeader>
+      {membership.error ? (
+        <div role="alert" className="space-y-3 p-5 text-sm">
+          <p>Could not check cart membership.</p>
+          <Button variant="outline" onClick={() => membership.refetch()}>
+            Retry
           </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+      ) : membership.isPending ? (
+        <p className="p-5 text-sm" role="status">
+          Checking membership…
+        </p>
+      ) : !membership.data ? (
+        <div className="m-auto max-w-xs space-y-4 p-5 text-center text-sm">
+          <h3 className="font-semibold">Join the cart to chat</h3>
+          <p className="text-muted-foreground">
+            Members can coordinate substitutions and gate pickup here. Join before the cart locks.
+          </p>
+          <Button disabled={join.isPending} onClick={() => join.mutate()}>
+            Join cart
+          </Button>
+          {join.error && (
+            <p role="alert" className="text-destructive">
+              {cartError(join.error, 'This cart may have locked.')}
+            </p>
+          )}
+        </div>
+      ) : (
+        <>
+          <div
+            ref={thread.list}
+            role="log"
+            aria-label="Cart messages"
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+            onScroll={thread.onScroll}
+          >
+            {thread.isFetchNextPageError && (
+              <p role="alert">Earlier messages couldn’t load. Try again.</p>
+            )}
+            {thread.hasNextPage && (
+              <Button variant="ghost" disabled={thread.isFetching} onClick={thread.loadEarlier}>
+                {thread.isFetchingNextPage ? 'Loading…' : 'Load earlier messages'}
+              </Button>
+            )}
+            {thread.error && !thread.messages?.length ? (
+              <div role="alert" className="space-y-2 text-sm">
+                <p>Messages could not be loaded.</p>
+                <Button variant="outline" onClick={() => thread.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : thread.isPending ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Loading messages…
+              </p>
+            ) : !thread.messages?.length ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                No messages yet. Share a pickup time or ask about an item.
+              </p>
+            ) : (
+              thread.messages.map((msg) => (
+                <div
+                  data-message
+                  key={msg.id}
+                  className={`flex flex-col gap-1 ${msg.sender_id === userId ? 'items-end' : 'items-start'}`}
+                >
+                  <div className="flex gap-2 text-xs text-muted-foreground">
+                    <span className="font-mono">
+                      @{msg.sender?.username?.replace(/^@/, '') || 'resident'}
+                    </span>
+                    <time dateTime={msg.created_at}>
+                      {new Date(msg.created_at).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </time>
+                  </div>
+                  <p
+                    className={`max-w-[88%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm ${msg.sender_id === userId ? 'bg-primary/10' : 'bg-muted'}`}
+                  >
+                    {msg.message_text}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+          <form onSubmit={submit} className="space-y-2 border-t p-3">
+            {send.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {cartError(send.error, 'Your message could not be sent.')}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <Input
+                aria-label="Message"
+                placeholder="Message the cart…"
+                value={draft}
+                maxLength={2000}
+                disabled={send.isPending}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <Button
+                type="submit"
+                size="icon"
+                disabled={!draft.trim() || send.isPending}
+                aria-label="Send message"
+              >
+                <Send className="size-4" />
+              </Button>
+            </div>
+          </form>
+        </>
+      )}
+    </DialogContent>
   );
-};
+}

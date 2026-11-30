@@ -443,7 +443,7 @@ DECLARE
     v_departure TIMESTAMPTZ;
     v_host_id UUID;
     v_community_id UUID;
-    v_rider_name TEXT;
+    v_rider_handle TEXT;
     v_existing_status ride_participant_status;
 BEGIN
     IF v_user_id IS NULL THEN
@@ -508,15 +508,15 @@ BEGIN
     END IF;
 
     -- Dispatch notification to the ride host ONLY upon successful registration
-    SELECT full_name INTO v_rider_name FROM public.profiles WHERE id = v_user_id;
+    SELECT '@' || username INTO v_rider_handle FROM public.profiles WHERE id = v_user_id;
 
     INSERT INTO public.notifications (user_id, type, title, body, link_url)
     VALUES (
         v_host_id,
         'ride_seat_requested'::notification_type,
         'Seat Reservation Request',
-        COALESCE(v_rider_name, 'A student') || ' requested ' || p_seats_requested || ' seat(s).',
-        '/rides/' || p_ride_id::text
+        COALESCE(v_rider_handle, '@resident') || ' requested ' || p_seats_requested || ' seat(s).',
+        '/rides?ride=' || p_ride_id::text
     );
 
     RETURN jsonb_build_object(
@@ -611,7 +611,7 @@ BEGIN
         'ride_seat_accepted'::notification_type,
         'Ride Seat Confirmed!',
         'Your seat request was accepted. You can now coordinate in the ride chat.',
-        '/rides/' || p_ride_id::text
+        '/rides?ride=' || p_ride_id::text
     );
 
     RETURN jsonb_build_object(
@@ -1002,6 +1002,8 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon, authenticated;
 -- =============================================================================
 -- 2. FUNCTION EXECUTION GRANTS
 -- =============================================================================
+-- Authenticated inserts use this function for the default row ID.
+GRANT EXECUTE ON FUNCTION uuid_generate_v4() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_staff_or_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_community_member(UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.set_cart_item_fulfillment(UUID, BOOLEAN) TO authenticated;

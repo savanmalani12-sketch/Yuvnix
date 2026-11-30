@@ -1,210 +1,291 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowRight, Car, Clock3, KeyRound, MapPin, Plus } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import { EmptyState } from '@/components/common/EmptyState';
-import { supabase } from '@/services/supabase';
-import { formatDateTime } from '@/utils/formatters';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  PlusCircle,
-  MapPin,
-  Clock,
-  Users,
-  Navigation,
-  MessageSquare,
-  Info,
-  Loader2,
-  Car,
-  LogIn,
-} from 'lucide-react';
+import { formatDateTime } from '@/utils/formatters';
+import { departureLabel, fetchRides, handle, readableError } from '@/components/rides/rideData';
+import { RouteStrip, SeatDots } from '@/components/rides/RouteStrip';
+import { OfferRideDialog } from '@/components/rides/OfferRideDialog';
+import { RideDetailsDialog } from '@/components/rides/RideDetailsDialog';
 
-export const RidesPage: React.FC = () => {
-  const { isAuthenticated, signInWithGoogle } = useAuth();
+type View = 'Upcoming' | 'My rides' | 'Past';
 
-  const {
-    data: rides = [],
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['shared_rides'],
-    enabled: isAuthenticated,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('shared_rides')
-        .select(`
-          id,
-          community_id,
-          created_by_user_id,
-          pickup_point,
-          destination,
-          departure_time,
-          total_seats,
-          available_seats,
-          estimated_cost_per_seat,
-          status,
-          luggage_details,
-          notes,
-          created_at,
-          updated_at,
-          community:communities(name)
-        `)
-        .order('departure_time', { ascending: true });
+function RidePlaceholder() {
+  return (
+    <div role="status" aria-label="Loading rides" className="grid gap-4 md:grid-cols-2">
+      {[0, 1].map((i) => (
+        <div key={i} className="space-y-4 rounded-xl border bg-card p-6">
+          <div className="h-3 w-1/2 rounded-sm bg-muted" />
+          <div className="h-5 w-3/4 rounded-sm bg-muted" />
+          <div className="h-3 w-1/3 rounded-sm bg-muted" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
+export function RidesPage() {
+  const { user, isLoading, signInWithGoogle } = useAuth();
+  const [search, setSearch] = useSearchParams();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const selectedId = search.get('ride') ?? id;
+  const [view, setView] = useState<View>('Upcoming');
+  const [offer, setOffer] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const signin = useMutation({ mutationFn: signInWithGoogle });
+  const rides = useQuery({
+    queryKey: ['shared_rides', user?.id],
+    queryFn: fetchRides,
+    enabled: !!user,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: selectedId ? 5000 : 30000,
   });
-
+  const selected = rides.data?.find((ride) => ride.id === selectedId);
+  const visible = (rides.data ?? []).filter((ride) => {
+    if (view === 'My rides')
+      return (
+        ride.created_by_user_id === user?.id ||
+        ride.ride_participants.some((row) => row.user_id === user?.id)
+      );
+    const upcoming =
+      Date.parse(ride.departure_time) > now && (ride.status === 'open' || ride.status === 'full');
+    return view === 'Upcoming' ? upcoming : !upcoming;
+  });
+  if (view === 'Past') visible.reverse();
+  function closeDetails() {
+    if (id) navigate('/rides', { replace: true });
+    else
+      setSearch(
+        (params) => {
+          params.delete('ride');
+          return params;
+        },
+        { replace: true }
+      );
+  }
   return (
     <PageContainer
-      title="Shared Taxi Rides"
-      subtitle="Find people going your way from your residence. Share cabs to airports, stations, and tech parks."
+      title="Shared rides"
+      subtitle="Find a seat from your gate to the airport, station or campus."
       action={
-        <Button className="gap-2 font-semibold">
-          <PlusCircle className="w-4 h-4" />
-          <span>Post Ride Offer</span>
-        </Button>
+        user && (
+          <Button className="gap-2" onClick={() => setOffer(true)}>
+            <Plus size={16} />
+            Offer a ride
+          </Button>
+        )
       }
     >
-      {/* Product Rule Notice */}
-      <div className="mb-6 p-4 rounded-2xl bg-violet-50/50 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40 text-xs flex items-start gap-3">
-        <Info className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0 mt-0.5" />
-        <div className="text-muted-foreground leading-relaxed">
-          <strong className="text-foreground">Direct Fare Splitting:</strong> Riders connect directly and split actual cab fare on Uber/Ola/Rapido. Yuvnix charges zero platform commission.
-        </div>
-      </div>
-
-      {/* Sign In Required State */}
-      {!isAuthenticated && (
-        <Card className="p-8 text-center border-dashed">
-          <div className="max-w-md mx-auto space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-              <Car className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold">Sign In to View Shared Rides</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Shared taxi pools and airport cabs are coordinated between verified peers. Sign in with your student account to request seats and split fares.
+      {isLoading ? (
+        <RidePlaceholder />
+      ) : !user ? (
+        <section className="grid overflow-hidden rounded-xl border bg-card md:grid-cols-[1.15fr_1fr]">
+          <div className="flex flex-col items-start justify-center px-6 py-9 sm:p-10">
+            <span className="mb-5 grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
+              <Car size={21} />
+            </span>
+            <h2 className="text-2xl font-bold tracking-tight">Share the trip from your gate.</h2>
+            <p className="mb-6 mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+              Sign in to see rides in your residence. Request a seat, confirm the pickup in chat and
+              split the fare with the other riders.
             </p>
-            <Button onClick={() => signInWithGoogle()} className="font-semibold gap-2 mt-2">
-              <LogIn className="w-4 h-4" />
-              <span>Sign In with Google</span>
+            <Button className="gap-2" disabled={signin.isPending} onClick={() => signin.mutate()}>
+              Sign in with Google
+              <ArrowRight size={16} />
             </Button>
+            {signin.error && (
+              <p role="alert" className="mt-3 text-sm text-destructive">
+                {readableError(signin.error)}
+              </p>
+            )}
           </div>
-        </Card>
-      )}
-
-      {/* Loading State */}
-      {isAuthenticated && isLoading && (
-        <div className="py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-sm">Loading upcoming shared rides...</p>
-        </div>
-      )}
-
-      {/* Error State */}
-      {isAuthenticated && error && !isLoading && (
-        <div className="p-4 mb-6 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-sm">
-          Failed to load shared rides: {(error as Error).message}
-        </div>
-      )}
-
-      {/* Grid of Shared Rides */}
-      {isAuthenticated && !isLoading && !error && rides.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {rides.map((ride) => {
-            const communityName =
-              ride.community && typeof ride.community === 'object' && 'name' in ride.community
-                ? (ride.community as { name: string }).name
-                : 'Community';
-
-            return (
-              <Card key={ride.id} className="hover:border-primary/40 transition-all flex flex-col justify-between">
-                <CardHeader className="space-y-3 pb-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <Badge variant="outline" className="mb-1 text-[11px]">
-                        {communityName}
-                      </Badge>
-                      <CardTitle className="text-lg font-bold flex items-center gap-1.5">
-                        <Navigation className="w-4 h-4 text-primary shrink-0" />
-                        <span>{ride.destination}</span>
-                      </CardTitle>
+          <div className="flex flex-col justify-center border-t bg-muted/35 px-6 py-8 sm:p-10 md:border-l md:border-t-0">
+            <h3 className="mb-5 flex items-center gap-2 text-sm font-semibold">
+              <MapPin size={16} className="text-primary" />
+              How a shared ride works
+            </h3>
+            <RouteStrip pickup="Your residence gate" destination="A stop you share" />
+            <p className="mt-6 flex items-center gap-2 border-t pt-4 text-xs text-muted-foreground">
+              <KeyRound size={15} />
+              Ride chat opens when your host accepts.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <>
+          <div
+            className="mb-5 flex flex-wrap items-center gap-1 border-b"
+            aria-label="Filter rides"
+          >
+            {(['Upcoming', 'My rides', 'Past'] as const).map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setView(tab)}
+                aria-pressed={view === tab}
+                className={
+                  'min-h-11 border-b-2 px-4 text-sm font-semibold transition-colors ' +
+                  (view === tab
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-muted-foreground hover:text-foreground')
+                }
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+          {rides.isLoading ? (
+            <RidePlaceholder />
+          ) : rides.isError ? (
+            <div role="alert" className="rounded-xl border bg-card p-5">
+              <p>Rides could not load. {readableError(rides.error)}</p>
+              <Button className="mt-3" variant="outline" onClick={() => rides.refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <>
+              {selectedId && !selected && (
+                <div role="status" className="mb-4 rounded-lg border p-4 text-sm">
+                  This ride is unavailable to your account.{' '}
+                  <button className="min-h-11 text-primary underline" onClick={closeDetails}>
+                    Dismiss
+                  </button>
+                </div>
+              )}
+              {visible.length ? (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {visible.map((ride) => {
+                    const isHost = ride.created_by_user_id === user.id;
+                    const mine = ride.ride_participants.find((row) => row.user_id === user.id);
+                    const expired = Date.parse(ride.departure_time) <= now;
+                    const status =
+                      expired && (ride.status === 'open' || ride.status === 'full')
+                        ? 'Departed'
+                        : ride.status.charAt(0).toUpperCase() + ride.status.slice(1);
+                    const action = isHost
+                      ? 'Manage ride'
+                      : mine?.status === 'accepted' || mine?.status === 'pending'
+                        ? 'View reservation'
+                        : status === 'Open'
+                          ? 'Request a seat'
+                          : 'Ride details';
+                    return (
+                      <article
+                        key={ride.id}
+                        className="flex min-w-0 flex-col rounded-xl border bg-card"
+                      >
+                        <div className="space-y-5 p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                              <Car size={16} className="text-primary" />
+                              {ride.community?.name ?? 'Residence'}
+                            </span>
+                            <span className="rounded-full bg-muted px-2 py-1 text-xs font-semibold">
+                              {status}
+                            </span>
+                          </div>
+                          <RouteStrip pickup={ride.pickup_point} destination={ride.destination} />
+                          <div className="space-y-1 text-xs">
+                            <time
+                              dateTime={ride.departure_time}
+                              className="flex items-center gap-2 font-medium"
+                            >
+                              <Clock3 size={14} />
+                              {formatDateTime(ride.departure_time)}
+                            </time>
+                            <p className="pl-[22px] font-mono text-muted-foreground">
+                              {departureLabel(ride.departure_time, now)}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                            <SeatDots available={ride.available_seats} total={ride.total_seats} />
+                            {ride.estimated_cost_per_seat !== null && (
+                              <span className="font-mono text-xs tabular-nums">
+                                ≈ ₹{ride.estimated_cost_per_seat}/seat
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3">
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {mine?.status === 'accepted'
+                              ? 'Confirmed'
+                              : mine?.status === 'pending'
+                                ? 'Pending'
+                                : handle(ride.host?.username)}
+                          </span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-2"
+                            onClick={() => setSearch({ ride: ride.id })}
+                          >
+                            {action}
+                            <ArrowRight size={14} />
+                          </Button>
+                        </footer>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <section className="rounded-xl border bg-card px-6 py-12 text-center">
+                  <Car className="mx-auto mb-3 text-primary" size={26} />
+                  <h2 className="text-xl font-bold">
+                    {view === 'Upcoming'
+                      ? 'No upcoming rides'
+                      : view === 'My rides'
+                        ? 'Your rides will appear here'
+                        : 'No past rides'}
+                  </h2>
+                  <p className="mx-auto mb-5 mt-2 max-w-md text-sm text-muted-foreground">
+                    {view === 'Past'
+                      ? 'Check back after a ride departs.'
+                      : 'Join a residence to see its trips, or share where you’re going and offer a seat.'}
+                  </p>
+                  {view !== 'Past' && (
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button onClick={() => setOffer(true)}>Offer a ride</Button>
+                      <Button asChild variant="outline">
+                        <Link to="/communities">Find a residence</Link>
+                      </Button>
                     </div>
-                    <StatusBadge status={ride.status} />
-                  </div>
-
-                  <div className="space-y-1.5 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-violet-600 shrink-0" />
-                      <span>
-                        <strong>Pickup:</strong> {ride.pickup_point}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                      <span>
-                        <strong>Departing:</strong> {formatDateTime(ride.departure_time)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {ride.notes && (
-                    <CardDescription className="text-xs">
-                      {ride.notes}
-                    </CardDescription>
                   )}
-                </CardHeader>
-
-                <CardContent className="space-y-3 pt-0">
-                  <div className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-muted/50 border border-border/50">
-                    <span className="flex items-center gap-1.5 text-foreground font-semibold">
-                      <Users className="w-3.5 h-3.5 text-primary" />
-                      {ride.available_seats} of {ride.total_seats} seats left
-                    </span>
-                    {ride.estimated_cost_per_seat && (
-                      <span className="font-bold text-primary">
-                        ~₹{ride.estimated_cost_per_seat} / seat
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1">
-                    <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>Ride Chat</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="default"
-                      className="text-xs"
-                      disabled={ride.available_seats <= 0 || ride.status !== 'open'}
-                    >
-                      {ride.available_seats <= 0 ? 'Full' : 'Request Seat'}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Empty State */}
-      {isAuthenticated && !isLoading && !error && rides.length === 0 && (
-        <EmptyState
-          icon={<Car className="w-6 h-6" />}
-          title="No upcoming shared rides"
-          description="Nobody has posted a taxi ride yet from your residence. Offer a ride to split fare with students going your way!"
-          actionLabel="Post Ride Offer"
-          onAction={() => {}}
-        />
+                </section>
+              )}
+            </>
+          )}
+          {offer && (
+            <OfferRideDialog
+              userId={user.id}
+              onClose={() => setOffer(false)}
+              onCreated={(rideId) => {
+                setOffer(false);
+                setView('My rides');
+                setSearch({ ride: rideId });
+              }}
+            />
+          )}
+          {selected && (
+            <RideDetailsDialog
+              key={selected.id}
+              ride={selected}
+              userId={user.id}
+              now={now}
+              onClose={closeDetails}
+            />
+          )}
+        </>
       )}
     </PageContainer>
   );
-};
+}

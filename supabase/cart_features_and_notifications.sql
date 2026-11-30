@@ -47,9 +47,9 @@ BEGIN
     SELECT 
         cm.user_id,
         'cart_lock_imminent'::notification_type,
-        '🛒 New Group Cart: ' || NEW.title,
+        'New cart · ' || NEW.title,
         v_body,
-        '/carts'
+        '/carts?cart=' || NEW.id::text
     FROM public.community_memberships cm
     WHERE cm.community_id = NEW.community_id
       AND cm.is_active = true

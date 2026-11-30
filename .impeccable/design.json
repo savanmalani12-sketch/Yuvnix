@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T03:28:39.733327+00:00",
+  "title": "Yuvnix design system",
+  "extensions": {
+    "typographyMeta": {
+      "display": {
+        "displayName": "Home title",
+        "purpose": "Two-line introduction beside the hostel courtyard."
+      },
+      "data": {
+        "displayName": "Residence data",
+        "purpose": "Handles, prices, counts and countdowns."
+      }
+    },
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "motion": [
+      {
+        "name": "Action feedback",
+        "value": "150ms",
+        "purpose": "Colour transitions on interactive elements."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The next available action.",
+      "html": "<button type=\"button\">Find your residence</button>",
+      "css": "button { background: hsl(var(--primary,243.4 75.4% 58.6%)); color: hsl(var(--primary-foreground,0 0% 100%)); border: 0; border-radius: 12px; min-height: 44px; padding: 0 20px; font: 600 14px \"Plus Jakarta Sans\",sans-serif; } button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Your people. Your community.",
+    "overview": "The illustrated courtyard welcomes students into a practical residence board. Hairline borders, handles and clear status text carry the operational screens.",
+    "keyCharacteristics": [
+      "Indigo actions",
+      "Lucide stroke icons",
+      "Labelled progress",
+      "Member-only gate information"
+    ]
+  }
+}

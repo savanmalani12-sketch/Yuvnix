@@ -1,138 +1,82 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import type { User, Session } from '@supabase/supabase-js';
-import { supabase, signInWithGoogle as supabaseSignInGoogle, signOutUser } from '@/services/supabase';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase, signInWithGoogle, signOutUser } from '@/services/supabase';
 import type { UserProfile, AuthContextValue } from '@/types';
 import { isSupabaseConfigured } from '@/utils/env';
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const cache = useQueryClient();
+  const previousId = useRef<string>();
   const [session, setSession] = useState<Session | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  const fetchProfile = useCallback(async (userId: string, email?: string): Promise<UserProfile | null> => {
-    if (!isSupabaseConfigured()) {
-      return null;
-    }
-
-    try {
+  const [initializing, setInitializing] = useState(isSupabaseConfigured);
+  const user = session?.user ?? null;
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    // Keep this callback synchronous. Supabase holds its auth lock during delivery.
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (previousId.current && previousId.current !== next?.user.id) cache.clear();
+      previousId.current = next?.user.id;
+      setSession(next);
+      setInitializing(false);
+    });
+    return () => data.subscription.unsubscribe();
+  }, [cache]);
+  const account = useQuery({
+    queryKey: ['account-profile', user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<UserProfile | null> => {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', userId)
-        .single();
-
-      if (error) {
-        if (error.code === 'PGRST116') {
-          // Row not found - auth user exists but trigger profile is missing
-          console.warn(
-            `[useAuth] Profile record not found for authenticated user (${userId}). ` +
-            `Profiles must be provisioned by the database auth.users trigger; client cannot fabricate or insert profiles.`
-          );
-        } else {
-          console.error('[useAuth] Error fetching profile:', error.message);
-        }
-        return null;
-      }
-
-      if (data) {
-        return {
-          ...data,
-          email: email || '',
-        } as UserProfile;
-      }
-
-      console.warn(`[useAuth] No profile record returned for user (${userId}).`);
-      return null;
-    } catch (err) {
-      console.error('[useAuth] Unexpected error loading user profile:', err);
-      return null;
-    }
-  }, []);
-
+        .eq('id', user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? ({ ...data, email: user?.email ?? '' } as UserProfile) : null;
+    },
+  });
   const refreshProfile = useCallback(async () => {
-    if (user?.id) {
-      const p = await fetchProfile(user.id, user.email);
-      setProfile(p);
-    }
-  }, [user, fetchProfile]);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured()) {
-      setIsLoading(false);
-      return;
-    }
-
-    // Initialize session from current state
-    supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
-      setSession(initialSession);
-      setUser(initialSession?.user ?? null);
-
-      if (initialSession?.user) {
-        const p = await fetchProfile(initialSession.user.id, initialSession.user.email);
-        setProfile(p);
-      }
-      setIsLoading(false);
-    });
-
-    // Subscribe to auth changes (login, logout, token refresh)
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-
-      if (newSession?.user) {
-        const p = await fetchProfile(newSession.user.id, newSession.user.email);
-        setProfile(p);
-      } else {
-        setProfile(null);
-      }
-      setIsLoading(false);
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [fetchProfile]);
-
-  const handleSignInGoogle = async () => {
-    const { error } = await supabaseSignInGoogle();
-    if (error) {
-      throw error;
-    }
+    await cache.invalidateQueries({ queryKey: ['account-profile', user?.id] });
+  }, [cache, user?.id]);
+  const login = async () => {
+    sessionStorage.setItem('yuvnix-return', window.location.pathname + window.location.search);
+    const { error } = await signInWithGoogle();
+    if (error) throw error;
   };
-
-  const handleSignOut = async () => {
+  const logout = async () => {
     const { error } = await signOutUser();
-    if (error) {
-      throw error;
-    }
-    setUser(null);
-    setProfile(null);
-    setSession(null);
+    if (error) throw error;
   };
-
-  const value: AuthContextValue = {
-    user,
-    profile,
-    session,
-    isLoading,
-    isAuthenticated: Boolean(user),
-    signInWithGoogle: handleSignInGoogle,
-    signOut: handleSignOut,
-    refreshProfile,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        profile: account.data ?? null,
+        isLoading: initializing || (!!user && account.isLoading),
+        isAuthenticated: !!user,
+        signInWithGoogle: login,
+        signOut: logout,
+        refreshProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+export function useAuth() {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error('useAuth requires an AuthProvider.');
+  return value;
 }

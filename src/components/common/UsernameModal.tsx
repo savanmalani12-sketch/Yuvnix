@@ -12,10 +12,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AtSign, Loader2, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
+import { AtSign, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export const UsernameModal: React.FC = () => {
-  const { user, profile, isAuthenticated, refreshProfile } = useAuth();
+  const { user, profile, isAuthenticated, signOut, refreshProfile } = useAuth();
   const [usernameInput, setUsernameInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -31,7 +31,9 @@ export const UsernameModal: React.FC = () => {
 
     // Client-side regex format validation: 3-20 chars alphanumeric + underscore
     if (!/^[a-z0-9_]{3,20}$/.test(trimmed)) {
-      setErrorMessage('Username must be 3–20 characters long and contain only letters, numbers, and underscores.');
+      setErrorMessage(
+        'Username must be 3–20 characters long and contain only letters, numbers, and underscores.'
+      );
       return;
     }
 
@@ -46,19 +48,26 @@ export const UsernameModal: React.FC = () => {
 
       if (error) {
         // Postgres unique violation code
-        if (error.code === '23505' || error.message.toLowerCase().includes('duplicate') || error.message.toLowerCase().includes('unique')) {
-          setErrorMessage(`@${trimmed} is already taken by another student. Please choose a different handle.`);
+        if (
+          error.code === '23505' ||
+          error.message.toLowerCase().includes('duplicate') ||
+          error.message.toLowerCase().includes('unique')
+        ) {
+          setErrorMessage(
+            `@${trimmed} is already taken by another student. Please choose a different handle.`
+          );
         } else {
-          setErrorMessage(error.message);
+          setErrorMessage(
+            'Your handle couldn’t be saved. Try again or sign out to switch accounts.'
+          );
         }
         return;
       }
 
       // Successfully saved! Refresh profile context
       await refreshProfile();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to set username';
-      setErrorMessage(msg);
+    } catch {
+      setErrorMessage('Check your connection and try saving again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -73,18 +82,18 @@ export const UsernameModal: React.FC = () => {
       <DialogContent className="sm:max-w-md [&>button]:hidden">
         <DialogHeader className="space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-1">
-            <Sparkles className="w-6 h-6" />
+            <AtSign className="w-6 h-6" />
           </div>
-          <DialogTitle className="text-xl font-bold">Choose Your Student Username</DialogTitle>
+          <DialogTitle className="text-xl font-bold">Choose your handle</DialogTitle>
           <DialogDescription className="text-xs leading-relaxed">
-            Welcome to Yuvnix! Every student residence member has a unique @handle used in campus group carts and shared taxi rides.
+            Neighbours see this handle on the residence feed, cart items and messages.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label htmlFor="username" className="text-xs font-semibold">
-              Unique Student Handle
+              Public handle
             </Label>
             <div className="relative">
               <AtSign className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -104,18 +113,40 @@ export const UsernameModal: React.FC = () => {
               />
             </div>
             <p className="text-[11px] text-muted-foreground">
-              3 to 20 characters (letters, numbers, underscores). Unique across campus.
+              Use 3–20 letters, numbers or underscores.
             </p>
           </div>
 
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-start gap-2">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-start gap-2"
+            >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={async () => {
+                setIsSubmitting(true);
+                try {
+                  await signOut();
+                  setUsernameInput('');
+                  setErrorMessage(null);
+                } catch {
+                  setErrorMessage('Sign out failed. Check your connection and try again.');
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+            >
+              Sign out
+            </Button>
             <Button
               type="submit"
               className="w-full font-semibold gap-2"
@@ -124,12 +155,12 @@ export const UsernameModal: React.FC = () => {
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Checking & Saving...</span>
+                  <span>Saving…</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Claim Handle & Continue</span>
+                  <span>Save handle</span>
                 </>
               )}
             </Button>

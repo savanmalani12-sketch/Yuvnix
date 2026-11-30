@@ -22,7 +22,7 @@ export const PageContainer: React.FC<PageContainerProps> = ({
     sm: 'max-w-screen-sm',
     md: 'max-w-screen-md',
     lg: 'max-w-screen-lg',
-    xl: 'max-w-6xl',
+    xl: 'max-w-[1280px]',
     '2xl': 'max-w-7xl',
     full: 'max-w-full',
   };
@@ -30,7 +30,7 @@ export const PageContainer: React.FC<PageContainerProps> = ({
   return (
     <main
       className={cn(
-        'mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 md:py-8',
+        'mx-auto w-full px-5 sm:px-8 lg:px-12 py-8 md:py-12',
         maxWidths[maxWidth],
         className
       )}
@@ -39,15 +39,11 @@ export const PageContainer: React.FC<PageContainerProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 pb-4 border-b border-border/60">
           <div>
             {title && (
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-sans">
+              <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-foreground font-sans">
                 {title}
               </h1>
             )}
-            {subtitle && (
-              <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-                {subtitle}
-              </p>
-            )}
+            {subtitle && <p className="text-sm text-muted-foreground mt-1 max-w-2xl">{subtitle}</p>}
           </div>
           {action && <div className="flex items-center gap-2 shrink-0">{action}</div>}
         </div>

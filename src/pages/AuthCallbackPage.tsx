@@ -1,37 +1,38 @@
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/services/supabase';
+import { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { PageContainer } from '@/components/layout/PageContainer';
 
-export const AuthCallbackPage: React.FC = () => {
+export function AuthCallbackPage() {
+  const { isLoading, user } = useAuth();
   const navigate = useNavigate();
-
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (error) {
-        console.error('Error exchanging OAuth session:', error.message);
-      }
-      if (session) {
-        navigate('/', { replace: true });
-      } else {
-        // Fallback if no immediate session is captured
-        const timer = setTimeout(() => {
-          navigate('/', { replace: true });
-        }, 1500);
-        return () => clearTimeout(timer);
-      }
-    });
-  }, [navigate]);
-
+    if (isLoading || !user) return;
+    const target = sessionStorage.getItem('yuvnix-return');
+    sessionStorage.removeItem('yuvnix-return');
+    const allowed = target && /^\/(?:communities|carts|rides|profile)(?:[/?]|$)/.test(target);
+    navigate(allowed ? target : '/', { replace: true });
+  }, [isLoading, user, navigate]);
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center space-y-4">
-      <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center animate-spin">
-        <Loader2 className="w-6 h-6" />
-      </div>
-      <div className="space-y-1">
-        <h2 className="text-lg font-bold text-foreground">Completing Sign In...</h2>
-        <p className="text-xs text-muted-foreground">Connecting your student profile with Yuvnix</p>
-      </div>
-    </div>
+    <PageContainer maxWidth="sm" className="py-20">
+      {isLoading || user ? (
+        <div role="status" className="flex items-center gap-3">
+          <Loader2 className="size-5 animate-spin text-primary" />
+          Signing you in…
+        </div>
+      ) : (
+        <>
+          <h1 className="text-3xl font-bold">Sign-in wasn’t completed</h1>
+          <p className="my-4 text-sm text-muted-foreground">
+            Return to your profile to try again with Google.
+          </p>
+          <Button asChild>
+            <Link to="/profile">Go to profile</Link>
+          </Button>
+        </>
+      )}
+    </PageContainer>
   );
-};
+}

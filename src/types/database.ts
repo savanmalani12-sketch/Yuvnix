@@ -1,3 +1,4 @@
+import type { ResidenceFeedEntry, ResidenceFeedTables } from './residenceFeed';
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
@@ -22,7 +23,7 @@ export type Database = {
             [_ in never]: never
           }
         },"public": {
-          Tables: {
+          Tables: ResidenceFeedTables & {
             "cart_items": {
                   Row: {
                     "added_by_user_id": string,"cart_id": string,"created_at": string,"id": string,"is_fulfilled": boolean,"item_name": string,"notes": string | null,"quantity": number,"unit_price_estimate": number | null,"updated_at": string
@@ -348,9 +349,24 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            residence_feed: { Row: ResidenceFeedEntry; Relationships: [] };
           }
           Functions: {
+            request_residence_access: { Args: { p_community_id: string }; Returns: Json };
+            review_residence_access: { Args: { p_community_id: string; p_user_id: string; p_approve: boolean }; Returns: undefined };
+            create_group_cart_with_items: {
+              Args: {
+                p_id: string
+                p_community_id: string
+                p_title: string
+                p_store: string
+                p_lock_minutes: number
+                p_target: number
+                p_pickup: string
+                p_items: Json
+              }
+              Returns: string
+            },
             "accept_ride_participant":
 { Args: { "p_applicant_user_id": string,"p_ride_id": string }; Returns: Json
                            },

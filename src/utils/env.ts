@@ -25,13 +25,13 @@ function getClientEnv(): ClientEnv {
     VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key',
     VITE_APP_URL: import.meta.env.VITE_APP_URL,
     VITE_APP_ENV: import.meta.env.VITE_APP_ENV || 'development',
-    VITE_GOOGLE_MAPS_API_KEY: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'AIzaSyBYXB4AsyTqTUchbfMeUFMNBOd0qJtv2f0',
+    VITE_GOOGLE_MAPS_API_KEY: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
   };
 
   const parsed = envSchema.safeParse(rawEnv);
 
   if (!parsed.success) {
-    console.error('❌ Invalid client environment variables:', parsed.error.format());
+    console.error('Invalid client environment variables:', parsed.error.format());
     // In production, throw to avoid running in an unconfigured state
     if (import.meta.env.PROD) {
       throw new Error('Invalid client configuration. Please verify environment variables.');

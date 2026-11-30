@@ -1,119 +1,98 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { ArrowUpRight, Moon, Sun, UserRound } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
-import { getInitials } from '@/utils/formatters';
-import {
-  Building2,
-  ShoppingCart,
-  Car,
-  LogIn,
-  LogOut,
-  PlusCircle,
-} from 'lucide-react';
+import { destinations } from './navigation';
 import { NotificationBell } from './NotificationBell';
 
-export const Header: React.FC = () => {
-  const { user, profile, isAuthenticated, signInWithGoogle, signOut } = useAuth();
-  const location = useLocation();
-
-  const navLinks = [
-    { label: 'Communities', path: '/communities', icon: Building2 },
-    { label: 'Group Carts', path: '/carts', icon: ShoppingCart },
-    { label: 'Shared Rides', path: '/rides', icon: Car },
-  ];
-
+export function Header() {
+  const { profile, isAuthenticated, signInWithGoogle, isLoading } = useAuth();
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-color-scheme: dark)');
+    const followSystem = () => {
+      if (!localStorage.getItem('yuvnix-theme')) {
+        setDark(preference.matches);
+        document.documentElement.classList.toggle('dark', preference.matches);
+      }
+    };
+    preference.addEventListener('change', followSystem);
+    return () => preference.removeEventListener('change', followSystem);
+  }, []);
+  function toggleTheme() {
+    document.documentElement.classList.toggle('dark', !dark);
+    localStorage.setItem('yuvnix-theme', dark ? 'light' : 'dark');
+    setDark(!dark);
+  }
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-md transition-all">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-6">
-        {/* Brand */}
-        <Link to="/" className="flex items-center gap-2 group transition-transform active:scale-95">
-          <BrandLogo size="md" showTagline={false} />
+    <header className="sticky top-0 z-40 border-b bg-card safe-area-top">
+      <div className="shell-width flex h-16 items-center justify-between gap-3">
+        <Link to="/" aria-label="Yuvnix home" className="inline-flex min-h-11 items-center">
+          <BrandLogo />
         </Link>
-
-        {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-          {navLinks.map((link) => {
-            const Icon = link.icon;
-            const isActive = location.pathname.startsWith(link.path);
-            return (
-              <Link
-                key={link.path}
-                to={link.path}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
-                  isActive
-                    ? 'bg-primary/10 text-primary font-semibold'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{link.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Action Controls / Auth Status */}
-        <div className="flex items-center gap-2.5">
-          <Link to="/communities/request">
-            <Button
-              variant="outline"
-              size="sm"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold"
+        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+          {destinations.slice(0, 4).map(({ label, to, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                'flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-[13px] font-semibold transition-colors ' +
+                (isActive
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground')
+              }
             >
-              <PlusCircle className="w-3.5 h-3.5 text-primary" />
-              <span>Request Community</span>
-            </Button>
-          </Link>
-
+              <Icon size={16} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <button
+            onClick={toggleTheme}
+            className="icon-control"
+            aria-label={dark ? 'Use light appearance' : 'Use dark appearance'}
+            title={dark ? 'Use light appearance' : 'Use dark appearance'}
+          >
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <NotificationBell />
+          <span className="hidden h-5 w-px bg-border sm:block" />
           {isAuthenticated ? (
-            <div className="flex items-center gap-2 sm:gap-3">
-              <NotificationBell />
-
-              <Link to="/profile" className="flex items-center gap-2 group">
-                <Avatar className="w-8 h-8">
-                  {profile?.avatar_url && (
-                    <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
-                  )}
-                  <AvatarFallback>
-                    {getInitials(profile?.full_name || user?.email || 'Student')}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden lg:flex flex-col text-left">
-                  <span className="text-xs font-semibold text-foreground group-hover:text-primary leading-tight">
-                    {profile?.full_name || 'My Profile'}
-                  </span>
-                  {profile?.username && (
-                    <span className="text-[10px] text-muted-foreground font-mono leading-tight">
-                      @{profile.username}
-                    </span>
-                  )}
-                </div>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/profile" className="gap-2">
+                <UserRound size={15} />
+                <span className="max-w-24 truncate font-mono">
+                  {profile?.username ? '@' + profile.username : 'Profile'}
+                </span>
               </Link>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => signOut()}
-                title="Sign out"
-                className="text-muted-foreground hover:text-destructive"
-              >
-                <LogOut className="w-4 h-4" />
-              </Button>
-            </div>
+            </Button>
           ) : (
             <Button
-              onClick={() => signInWithGoogle()}
+              disabled={isLoading}
               size="sm"
-              className="gap-1.5 font-semibold shadow-card"
+              className="gap-2"
+              onClick={() => {
+                setError('');
+                void signInWithGoogle().catch(() =>
+                  setError('Sign-in is unavailable. Please try again.')
+                );
+              }}
             >
-              <LogIn className="w-4 h-4" />
-              <span>Sign In</span>
+              Sign in <ArrowUpRight size={15} />
             </Button>
           )}
         </div>
       </div>
+      {error && (
+        <div className="border-t bg-card p-2 text-center text-sm text-destructive" role="alert">
+          {error}
+        </div>
+      )}
     </header>
   );
-};
+}
