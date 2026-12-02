@@ -5,7 +5,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Mobile"
-      className="safe-area-bottom fixed inset-x-0 bottom-0 z-40 border-t bg-card md:hidden"
+      className="safe-area-bottom fixed inset-x-0 bottom-0 z-40 border-t bg-card lg:hidden"
     >
       <div className="grid h-16 grid-cols-5">
         {destinations.map(({ label, to, icon: Icon }) => (

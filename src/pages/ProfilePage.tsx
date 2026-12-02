@@ -39,7 +39,7 @@ export function ProfilePage() {
             </p>
           ) : (
             <>
-              <h2 className={'text-2xl font-bold tracking-tight ' + (user ? 'font-mono' : '')}>
+              <h2 className={user ? 'text-xl font-semibold tracking-tight [overflow-wrap:anywhere]' : 'text-2xl font-bold tracking-tight'}>
                 {user
                   ? profile?.username
                     ? '@' + profile.username

@@ -30,10 +30,10 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b bg-card safe-area-top">
       <div className="shell-width flex h-16 items-center justify-between gap-3">
-        <Link to="/" aria-label="Yuvnix home" className="inline-flex min-h-11 items-center">
+        <Link to="/" aria-label="Yuvnix home" className="inline-flex min-h-11 shrink-0 items-center">
           <BrandLogo />
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {destinations.slice(0, 4).map(({ label, to, icon: Icon }) => (
             <NavLink
               key={to}
@@ -51,7 +51,7 @@ export function Header() {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <button
             onClick={toggleTheme}
             className="icon-control"
@@ -63,14 +63,16 @@ export function Header() {
           <NotificationBell />
           <span className="hidden h-5 w-px bg-border sm:block" />
           {isAuthenticated ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to="/profile" className="gap-2">
-                <UserRound size={15} />
-                <span className="max-w-24 truncate font-mono">
-                  {profile?.username ? '@' + profile.username : 'Profile'}
-                </span>
-              </Link>
-            </Button>
+            <Link
+              to="/profile"
+              aria-label="Profile"
+              className="icon-control lg:w-auto lg:gap-2 lg:border lg:px-3 lg:text-foreground"
+            >
+              <UserRound aria-hidden="true" size={20} />
+              <span className="hidden max-w-36 truncate text-sm font-semibold lg:block">
+                {profile?.username ? '@' + profile.username : 'Profile'}
+              </span>
+            </Link>
           ) : (
             <Button
               disabled={isLoading}

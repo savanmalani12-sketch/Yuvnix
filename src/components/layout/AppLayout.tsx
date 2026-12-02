@@ -42,7 +42,7 @@ export function AppLayout() {
       <div
         id="page-content"
         tabIndex={-1}
-        className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] focus:outline-none md:pb-0"
+        className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] focus:outline-none lg:pb-0"
       >
         <Suspense
           fallback={
