@@ -118,14 +118,14 @@ isOneToOne: false
                   ]
                 },"community_memberships": {
                   Row: {
-                    "community_id": string,"id": string,"is_active": boolean,"joined_at": string,"user_id": string
+                    "community_id": string,"id": string,"is_active": boolean,"joined_at": string,"location_verified_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"id"?: string,"is_active"?: boolean,"joined_at"?: string,"user_id": string
+                    "community_id": string,"id"?: string,"is_active"?: boolean,"joined_at"?: string,"location_verified_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "community_id"?: string,"id"?: string,"is_active"?: boolean,"joined_at"?: string,"user_id"?: string
+                    "community_id"?: string,"id"?: string,"is_active"?: boolean,"joined_at"?: string,"location_verified_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -352,6 +352,7 @@ isOneToOne: false
             residence_feed: { Row: ResidenceFeedEntry; Relationships: [] };
           }
           Functions: {
+            join_residence_at_gate: { Args: { p_community_id: string; p_latitude: number; p_longitude: number; p_accuracy_m: number }; Returns: Json };
             request_residence_access: { Args: { p_community_id: string }; Returns: Json };
             review_residence_access: { Args: { p_community_id: string; p_user_id: string; p_approve: boolean }; Returns: undefined };
             create_group_cart_with_items: {

@@ -458,8 +458,8 @@ function MapPickerDialog({ value, onChange, existingCommunities = [] }: MapAddre
   return (
     <DialogContent className="dialog-sections flex max-h-[85dvh] max-w-xl flex-col gap-0 overflow-hidden bg-card p-0">
       <DialogHeader className="border-b p-4 pr-14 text-left">
-        <DialogTitle>Pin your building</DialogTitle>
-        <DialogDescription>Search for a landmark, tap the map or drag the pin.</DialogDescription>
+        <DialogTitle>Pin the main pedestrian gate</DialogTitle>
+        <DialogDescription>Place the pin at the main pedestrian gate. Students must be within 60 m of this point to join.</DialogDescription>
       </DialogHeader>
       <div className="dialog-scroll min-h-0 overflow-y-auto overscroll-contain">
         <div className="space-y-2 p-4">

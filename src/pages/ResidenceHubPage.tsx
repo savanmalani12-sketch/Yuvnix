@@ -15,11 +15,17 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { CreateCartModal } from '@/components/carts/CreateCartModal';
 import { SuggestionsComposer } from '@/components/residences/SuggestionsComposer';
-import { AccessReview } from '@/components/residences/AccessReview';
 import { useCartClock } from '@/components/carts/cartUtils';
 import { ResidenceFeedCard } from '@/components/residences/ResidenceFeedCard';
 import { RepliesDialog } from '@/components/residences/RepliesDialog';
@@ -175,15 +181,15 @@ function BuildingFeed({ id, userId }: { id: string; userId: string }) {
 export function ResidenceHubPage() {
   const { id: routeId } = useParams();
   const directory = useResidences();
-  const { memberships, requests, change } = useMemberships();
-  const { user, profile, isLoading } = useAuth();
+  const { memberships, change } = useMemberships();
+  const { user, isLoading } = useAuth();
   const navigate = useNavigate();
   const client = useQueryClient();
+  const [checking, setChecking] = useState<string | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const residence = directory.data?.find((row) => row.id === routeId || row.slug === routeId);
   const id = residence?.id ?? '';
   const joined = !!user && !!id && !!memberships.data?.includes(id);
-  const pending = !joined && requests.data?.includes(id);
   const [infoOpen, setInfoOpen] = useState(false);
   useEffect(() => {
     if (residence) document.title = residence.name + ' | Yuvnix';
@@ -274,20 +280,74 @@ export function ResidenceHubPage() {
         <div className="flex items-center gap-2">
           <Button
             disabled={change.isPending}
-            onClick={() => (joined ? setCartOpen(true) : change.mutate({ id, join: !pending }))}
+            onClick={() => {
+              if (joined) setCartOpen(true);
+              else if (!user) change.mutate({ id, join: true });
+              else {
+                change.reset();
+                setChecking(id);
+              }
+            }}
           >
             {joined ? <Plus className="mr-2 size-4" /> : <Building2 className="mr-2 size-4" />}
             {joined
               ? 'Start a cart'
               : change.isPending
-                ? 'Saving…'
-                : pending
-                  ? 'Withdraw request'
-                  : 'Request to join'}
+                ? 'Joining…'
+                : user
+                  ? 'Join residence'
+                  : 'Sign in to join'}
           </Button>
         </div>
       </div>
-      {change.isError && (
+      {user && !joined && checking === id && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !change.isPending) {
+              setChecking(null);
+              change.reset();
+            }
+          }}
+        >
+          <DialogContent className="max-w-sm">
+            <DialogHeader className="pr-7 text-left">
+              <DialogTitle>Join {residence.name}</DialogTitle>
+              <DialogDescription>
+                Stand within 60 m of the main gate to join. We’ll check your location once. Your
+                coordinates won’t be saved.
+              </DialogDescription>
+            </DialogHeader>
+            {residence.latitude == null || residence.longitude == null ? (
+              <p role="status" className="text-sm">
+                This residence needs a gate pin before you can join.
+              </p>
+            ) : (
+              <>
+                {change.isError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {change.error.message}
+                  </p>
+                )}
+                <Button
+                  disabled={change.isPending}
+                  onClick={() =>
+                    change.mutate({ id, join: true }, { onSuccess: () => setChecking(null) })
+                  }
+                >
+                  <MapPin size={16} className="mr-2" />
+                  {change.isPending
+                    ? 'Checking location…'
+                    : change.isError
+                      ? 'Try again'
+                      : 'Check my location'}
+                </Button>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+      {change.isError && checking !== id && (
         <p
           role="alert"
           className="mb-4 rounded-lg border border-destructive/30 p-3 text-sm text-destructive"
@@ -297,7 +357,9 @@ export function ResidenceHubPage() {
             size={15}
             className="mr-1 inline-block align-text-bottom"
           />
-          Your membership couldn’t be updated. Try again.
+          {change.error instanceof Error
+            ? change.error.message
+            : 'Your membership couldn’t be updated. Try again.'}
         </p>
       )}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -332,7 +394,7 @@ export function ResidenceHubPage() {
               {!joined ? (
                 <p className="flex items-start gap-2 text-sm text-muted-foreground">
                   <LockKeyhole className="mt-0.5 size-4 shrink-0" />
-                  The delivery desk and cab pickup point are visible to verified residents.
+                  The delivery desk and cab pickup point are visible to residence members.
                 </p>
               ) : gates.isLoading ? (
                 <p className="text-sm text-muted-foreground">Loading pickup points…</p>
@@ -384,9 +446,6 @@ export function ResidenceHubPage() {
                 </p>
               )}
             </div>
-            {user && (profile?.role === 'support_staff' || profile?.role === 'admin') && (
-              <AccessReview id={id} staffId={user.id} />
-            )}
             {joined && (
               <Button
                 variant="outline"
@@ -397,7 +456,7 @@ export function ResidenceHubPage() {
                     window.confirm(
                       'Leave ' +
                         residence.name +
-                        '? You will lose access to the feed and gate details. Staff must approve a new request before you can rejoin.'
+                        '? You will lose access to the feed and gate details. To rejoin, check your location at the gate again.'
                     )
                   )
                     change.mutate({ id, join: false });
@@ -413,13 +472,9 @@ export function ResidenceHubPage() {
         ) : (
           <section className="rounded-xl border bg-card p-6 sm:p-8">
             <LockKeyhole className="mb-3 size-5 text-muted-foreground" />
-            <h2 className="text-xl font-semibold">
-              {pending ? 'Awaiting residence verification' : 'The residents’ feed'}
-            </h2>
+            <h2 className="text-xl font-semibold">The residents’ feed</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              {pending
-                ? 'Staff will review your request. The building feed and gate pickups open once your membership is approved.'
-                : 'Request to join this building to see grocery carts, cab shares and posts from your neighbours.'}
+              Join this residence to see grocery carts, cab shares and posts from your neighbours.
             </p>
           </section>
         )}
